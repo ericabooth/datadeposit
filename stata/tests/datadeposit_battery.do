@@ -280,6 +280,22 @@ replace x = .b in 3
 datadeposit, to(wide2600) replace nostats
 check `"r(verified) == "passed""' "2,602-column file rebuilds from the csv with setup.do"
 
+* --- 11. fixes (0.1.2) ---------------------------------------------------------------------
+* files that share a stem get suffixed names; this used to stop with r(100) "{ required"
+capture mkdir samestem
+sysuse auto, clear
+keep make price mpg
+save "samestem/cars.dta", replace
+export delimited using "samestem/cars.csv", replace
+export delimited using "samestem/cars.txt", delimiter("|") replace
+capture noisily datadeposit, folder("samestem") pattern("*") to(samestem_deposit) replace
+local src = _rc
+local sver "`r(verified)'"
+local sds "`r(datasets)'"
+check "`src' == 0" "a folder holding files with the same stem deposits"
+check `""`sver'" == "passed""' "same-stem deposit round trip passed"
+check `"`: list posof "cars_2" in sds' > 0 & `: list posof "cars_3" in sds' > 0"' "the second and third same-stem files are named cars_2 and cars_3"
+
 cd "`here'"
 di as txt "{hline}"
 di as txt "BATTERY PASSED: $DD_N checks on Stata `c(stata_version)'"

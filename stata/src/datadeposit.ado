@@ -1,4 +1,4 @@
-*! version 0.1.1  12nov2026  Eric A. Booth
+*! version 0.1.2  14nov2026  Eric A. Booth
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the
@@ -213,7 +213,9 @@ program define _ddp_create, rclass
             local st `stem_`d''
             if `: list posof "`st'" in seen' {
                 local k 2
-                while `: list posof "`st'_`k'" in seen' | `: list posof "`st'_`k'" in stems' local ++k
+                while `: list posof "`st'_`k'" in seen' | `: list posof "`st'_`k'" in stems' {
+                    local ++k
+                }
                 mata: st_local("fb", _ddp_basename(st_local("src_`d'")))
                 di as txt "datadeposit: note: `fb' would also be named `st'; it is named `st'_`k' in the deposit"
                 local stem_`d' `st'_`k'
@@ -2400,7 +2402,7 @@ void _ddp_readme()
     stems = tokens(st_local("stems"))
     fmts = st_local("fmts")
     prof = st_local("profile")
-    pkg = "datadeposit 0.1.1"
+    pkg = "datadeposit 0.1.2"
     tit = st_local("title")
     if (tit == "") tit = "Data deposit: " + invtokens(stems, ", ")
     out = "# " + tit + nl + nl
@@ -2517,7 +2519,7 @@ void _ddp_write_manifest()
     files = tokens(st_local("flist"))
     out = "{" + nl
     out = out + "  " + _ddp_js("datadeposit") + ": " + _ddp_js("1.0") + "," + nl
-    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.1") + "," + nl
+    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.2") + "," + nl
     out = out + "  " + _ddp_js("software") + ": " + _ddp_js("Stata " + st_local("dversion")) + "," + nl
     out = out + "  " + _ddp_js("created") + ": " + _ddp_js(_ddp_now()) + "," + nl
     out = out + "  " + _ddp_js("title") + ": " + _ddp_js(st_local("title")) + "," + nl

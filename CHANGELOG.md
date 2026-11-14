@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-11-14)
+
+- Stata: a folder or file list holding two files with the same name stem (for example
+  `cars.dta` and `cars.csv`) stopped with r(100) "{ required" instead of naming the second
+  file `cars_2`. R and Python were not affected; their version number moves with Stata's.
+
 ## 0.1.1 (2026-11-12)
 
 Fixes from review.
