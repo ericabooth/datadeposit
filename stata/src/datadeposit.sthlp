@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.2  14nov2026}{...}
+{* *! version 0.1.3  11dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}

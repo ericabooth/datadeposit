@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (2026-12-11)
+
+- Stata: when R (Rscript) was not found, the receipt and `r(formats)` still listed `rds`,
+  although no `.rds` was written. Both now list only the formats on disk for every
+  dataset, which also drops `xlsx` when a dataset is too large for Excel. R and Python
+  were not affected; their version number moves with Stata's.
+
 ## 0.1.2 (2026-11-14)
 
 - Stata: a folder or file list holding two files with the same name stem (for example

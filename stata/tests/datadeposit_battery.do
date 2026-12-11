@@ -296,6 +296,15 @@ check "`src' == 0" "a folder holding files with the same stem deposits"
 check `""`sver'" == "passed""' "same-stem deposit round trip passed"
 check `"`: list posof "cars_2" in sds' > 0 & `: list posof "cars_3" in sds' > 0"' "the second and third same-stem files are named cars_2 and cars_3"
 
+* --- 12. fixes (0.1.3) ---------------------------------------------------------------------
+* with no R, r(formats) and the receipt used to list rds although no .rds was written
+sysuse auto, clear
+datadeposit, to(nor_deposit) rscript(none) replace
+local nfm "`r(formats)'"
+check `""`nfm'" == "csv dta""' "with no R, r(formats) lists only the formats written (csv dta)"
+capture confirm file "nor_deposit/data/auto.rds"
+check "_rc != 0" "with no R, no .rds is written"
+
 cd "`here'"
 di as txt "{hline}"
 di as txt "BATTERY PASSED: $DD_N checks on Stata `c(stata_version)'"

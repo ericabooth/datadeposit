@@ -1,4 +1,4 @@
-*! version 0.1.2  14nov2026  Eric A. Booth
+*! version 0.1.3  11dec2026  Eric A. Booth
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the
@@ -445,6 +445,22 @@ program define _ddp_create, rclass
         }
         local verified = cond(`allok', "passed", "FAILED")
         if "`profile'" == "nodata" local verified "not applicable (no data files)"
+    }
+
+    * ---- formats actually written -------------------------------------------
+    * Report only the formats on disk for every dataset: without R there is no
+    * .rds or .sav, and a dataset too large for Excel has no .xlsx.
+    if "`profile'" != "nodata" & "`fmts'" != "" {
+        local written
+        foreach f of local fmts {
+            local all 1
+            foreach ds of local stems {
+                capture confirm file `"`to'/data/`ds'.`f'"'
+                if _rc local all 0
+            }
+            if `all' local written `written' `f'
+        }
+        local fmts : list retokenize written
     }
 
     * ---- receipt ---------------------------------------------------------------
@@ -2402,7 +2418,7 @@ void _ddp_readme()
     stems = tokens(st_local("stems"))
     fmts = st_local("fmts")
     prof = st_local("profile")
-    pkg = "datadeposit 0.1.2"
+    pkg = "datadeposit 0.1.3"
     tit = st_local("title")
     if (tit == "") tit = "Data deposit: " + invtokens(stems, ", ")
     out = "# " + tit + nl + nl
@@ -2519,7 +2535,7 @@ void _ddp_write_manifest()
     files = tokens(st_local("flist"))
     out = "{" + nl
     out = out + "  " + _ddp_js("datadeposit") + ": " + _ddp_js("1.0") + "," + nl
-    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.2") + "," + nl
+    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.3") + "," + nl
     out = out + "  " + _ddp_js("software") + ": " + _ddp_js("Stata " + st_local("dversion")) + "," + nl
     out = out + "  " + _ddp_js("created") + ": " + _ddp_js(_ddp_now()) + "," + nl
     out = out + "  " + _ddp_js("title") + ": " + _ddp_js(st_local("title")) + "," + nl

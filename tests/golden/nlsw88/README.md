@@ -1,6 +1,6 @@
 # Parity fixture nlsw88
 
-This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.2 in Stata 19.5 on 2026-11-14T10:41:25.
+This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.3 in Stata 19.5 on 2026-12-11T16:41:00.
 
 | Item | Value |
 |---|---|
