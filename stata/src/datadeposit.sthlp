@@ -79,7 +79,7 @@
 {synopt:{opt license(string)}}license, for example {cmd:CC-BY-4.0}{p_end}
 {synopt:{opt version(string)}}deposit version; default {cmd:1}, or the parent's version plus one{p_end}
 {synopt:{opt changes(string)}}what changed in this version{p_end}
-{synopt:{opt question(charname)}}characteristic that holds item text; found automatically when named {cmd:question}, {cmd:item}, {cmd:qtext}, and similar{p_end}
+{synopt:{opt question(charname)}}characteristic that contains item text; found automatically when named {cmd:question}, {cmd:item}, {cmd:qtext}, and similar{p_end}
 
 {syntab:Speed and checks}
 {synopt:{opt nostats}}skip summary statistics and frequencies{p_end}
@@ -95,8 +95,8 @@
 {pstd}
 {cmd:datadeposit} is for teams that work in more than one statistical language.
 One analyst cleans a survey in Stata, a colleague models it in R, a partner reads
-it in Python, and a program officer opens it in Excel. Each handoff usually loses
-something: value labels, notes, the wording of the survey questions, or the
+it in Python, and a program officer opens it in Excel. Something is usually lost
+at each handoff: value labels, notes, the wording of the survey questions, or the
 precision of a number.
 {p_end}
 
@@ -152,7 +152,7 @@ it finds and lists each file it skipped with the reason.
 every setup script reads it. {cmd:dta} is written by Stata itself. {cmd:rds} and
 {cmd:sav} are written by running the deposit's own {cmd:setup.R} with Rscript, so
 they need R (and haven for {cmd:sav}); without R, {cmd:datadeposit} skips them and
-says so. {cmd:xlsx} writes a sheet of codes and a sheet of value labels.
+prints a note saying so. {cmd:xlsx} writes a sheet of codes and a sheet of value labels.
 {p_end}
 
 {phang}
@@ -168,7 +168,7 @@ synonym.
 
 {phang}
 {opt replace} overwrites an earlier deposit. It refuses a folder that does not
-hold a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes only the
+contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes only the
 files that manifest lists, so it never empties an unrelated folder.
 {p_end}
 
@@ -178,7 +178,7 @@ described under {help datadeposit##large:Large files}.
 {p_end}
 
 {phang}
-{opt question(charname)} names the characteristic that holds item text. The text
+{opt question(charname)} names the characteristic that contains item text. The text
 appears in the codebook, in the DDI file as the question wording, and as a
 {cmd:question} attribute in R and Python.
 {p_end}
@@ -241,8 +241,8 @@ script. The full rules are in {cmd:spec/DEPOSIT-SPEC.md} in the GitHub repositor
 {title:Files it can read}
 
 {pstd}
-With {cmd:files()} or {cmd:folder()}, {cmd:datadeposit} decides what a file is by
-reading its first bytes, so the file's extension does not have to be right. It
+With {cmd:files()} or {cmd:folder()}, {cmd:datadeposit} identifies each file's type
+from its first bytes, so the file's extension does not have to be right. It
 prints a note for each thing it changed on the way in.
 {p_end}
 
@@ -259,12 +259,12 @@ missing.{p_end}
 the csv and the codebook, and in {cmd:[datadeposit_name]}.{p_end}
 
 {pstd}
-{cmd:datadeposit} refuses a file that is not a table and says why: binary data
+{cmd:datadeposit} rejects a file that is not a table and prints the reason: binary data
 named {cmd:.txt}, prose notes, an empty file, or a table whose rows have different
 numbers of fields (the message names the first bad row). Code and documents
 ({cmd:.do}, {cmd:.R}, {cmd:.py}, {cmd:.pdf}, {cmd:.md}) are skipped in a folder; pass
 them with {cmd:include()} to copy them into {cmd:docs/}. A {cmd:strL} variable that
-holds binary data cannot pass through a csv, so the command stops and names it.
+contains binary data cannot be written to a csv, so the command stops and names it.
 {p_end}
 
 
@@ -273,7 +273,7 @@ holds binary data cannot pass through a csv, so the command stops and names it.
 
 {pstd}
 Survey files keep much of their documentation outside variable labels, and
-{cmd:datadeposit} carries all of it into R and Python:
+{cmd:datadeposit} keeps all of it in the R and Python versions:
 {p_end}
 
 {phang2}o Item text in characteristics (for example {cmd:q1[question]}), including
@@ -302,7 +302,7 @@ codes and other numeric-looking text stay text.
 {pstd}
 Before writing anything, {cmd:datadeposit} estimates the size of every data file.
 When one would exceed {cmd:maxsize()} (5 GB unless you say otherwise), it stops,
-writes nothing, and lists three ways forward:
+writes nothing, and lists the alternatives:
 {p_end}
 
 {phang2}{cmd:lean}: the {cmd:.dta} plus one {cmd:.csv} and the setup scripts. The
@@ -313,7 +313,7 @@ writes nothing, and lists three ways forward:
 {pstd}
 For a deposit at the end of a do-file whose data grow over time, add
 {cmd:onlarge(lean)}: the command then switches to {cmd:lean} on its own when the
-data pass the limit, and records that in {cmd:MANIFEST.json}. {cmd:replace}
+data exceed the limit, and records that in {cmd:MANIFEST.json}. {cmd:replace}
 removes the earlier deposit's files first, so a rerun does not leave stale copies
 beside new ones.
 {p_end}
@@ -326,7 +326,7 @@ beside new ones.
 Treat a deposit as a snapshot and do not edit its files: an edit breaks the hashes
 in {cmd:MANIFEST.json}, and anyone who already used the deposit could no longer
 reproduce their results. To publish changed data, write a new deposit beside the
-old one. {cmd:datadeposit use} loads the old deposit and remembers it; after your
+old one. {cmd:datadeposit use} loads the old deposit and records its path; after your
 edits, {cmd:datadeposit} with no {cmd:to()} writes {it:name}{cmd:_deposit_v2} next
 to it, sets {cmd:version(2)}, and records the parent's path, version, and manifest
 hash under {cmd:derived_from}. This follows the way ICPSR and Dataverse version
@@ -339,18 +339,18 @@ that nobody has used, {cmd:replace} is fine.
 {title:Missing software}
 
 {pstd}
-{cmd:datadeposit} finishes the deposit with what the machine has and tells you how
-to add the rest.
+{cmd:datadeposit} finishes the deposit with the software installed on the machine
+and prints instructions for adding the rest.
 {p_end}
 
 {phang2}o {bf:No R on this machine.} The {cmd:.rds} copy is skipped and a note says
 so. R users can still rebuild the data with {cmd:setup/}{it:name}{cmd:_setup.R}. To
 write the {cmd:.rds}, install R from {browse "https://cloud.r-project.org"}, or point
 to it with {cmd:rscript()} or the environment variable {cmd:DATADEPOSIT_RSCRIPT}.
-{cmd:lean} stops asking for an {cmd:.rds}.{p_end}
+With {cmd:lean}, no {cmd:.rds} is written.{p_end}
 {phang2}o {bf:A colleague has Stata 14 or 15.} {cmd:setup.do} needs Stata 16 and
-says so; the colleague opens {cmd:data/}{it:name}{cmd:.dta} directly, which holds
-the same data and labels.{p_end}
+prints a message saying so; the colleague opens {cmd:data/}{it:name}{cmd:.dta}
+directly, which contains the same data and labels.{p_end}
 {phang2}o {bf:A colleague has Stata 13 or older.} The same message gives the
 steps: import {cmd:data/}{it:name}{cmd:.csv} and take labels from the
 {cmd:metadata} tables.{p_end}
@@ -368,7 +368,7 @@ again with {cmd:replace}.{p_end}
 {phang2}{cmd:. sysuse nlsw88, clear}{p_end}
 {phang2}{cmd:. datadeposit, to(nlsw88_deposit) title("NLSW 1988 extract") authors("Eric A. Booth") replace}{p_end}
 
-{pstd}Large data: never stop, step down to lean when needed{p_end}
+{pstd}Large data: switch to lean instead of stopping when a file exceeds the limit{p_end}
 {phang2}{cmd:. datadeposit, to(claims_deposit) onlarge(lean) replace}{p_end}
 
 {pstd}Every data file in a folder, whatever its type{p_end}

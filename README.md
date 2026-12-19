@@ -4,8 +4,8 @@
 
 `datadeposit` is for teams that work in more than one statistical language. One analyst
 cleans a survey in Stata, a colleague models it in R, a partner organization reads it in
-Python, and a program officer opens it in Excel. Each handoff usually loses something:
-value labels, notes, the wording of the survey questions, or the precision of a number.
+Python, and a program officer opens it in Excel. Something is usually lost at each
+handoff: value labels, notes, the wording of the survey questions, or the precision of a number.
 
 Data archives such as ICPSR and Harvard Dataverse solved this problem long ago. They
 distribute each study as a folder with the data in plain text, a codebook, and setup
@@ -56,9 +56,9 @@ library(datadeposit)
 packageVersion("datadeposit")
 ```
 
-The package needs R 4.1 or later. `subdir = "r"` tells R that the package is in the `r`
-folder of the repository. These optional packages add features, and `datadeposit` tells
-you when one would have helped:
+The package needs R 4.1 or later. `subdir = "r"` points the installer to the `r`
+folder of the repository, where the package is. These optional packages add features, and `datadeposit` prints a
+note when one would have helped:
 
 ```r
 install.packages(c("haven", "writexl", "readxl"))
@@ -119,7 +119,7 @@ scores = deposit_use("scores_deposit")
 The command prints a short receipt: where the folder is, which files it wrote, and
 whether the data rebuilt from the csv matched the original.
 
-## What a deposit holds
+## What a deposit contains
 
 ```
 survey_deposit/
@@ -174,8 +174,8 @@ We find these situations come up most often:
 
 - **Handing an analysis file to a colleague who uses another language.** They run one
   setup script and get your labels, value labels, notes, and question text.
-- **Sending data to a partner or client.** The folder explains itself: the README says
-  how to open the data, and the codebook documents every variable.
+- **Sending data to a partner or client.** The folder is self-documenting: the README
+  explains how to open the data, and the codebook documents every variable.
 - **Closing out a project.** The deposit is a dated, hashed snapshot of the data and its
   documentation that a future team can open without the software you used.
 - **Submitting to ICPSR, Dataverse, or a journal.** The csv, the DDI codebook, and the
@@ -206,7 +206,7 @@ explains. The R and Python versions take the same options, written `replace = TR
 
 ## Any data file, or a whole folder
 
-`datadeposit` decides what a file is by reading its first bytes, so the file's name does
+`datadeposit` identifies each file's type from its first bytes, so the file's name does
 not have to be right. You can point it at one file, several files, or a folder.
 
 ```stata
@@ -294,10 +294,10 @@ datadeposit(df, changes="Ages under 18 set to missing")
 While a deposit is still a draft that nobody else has used, overwriting it with `replace`
 is fine. [docs/workflows.md](docs/workflows.md) walks through each task in each language.
 
-## What survives the trip
+## What the deposit keeps
 
 Survey files keep much of their documentation outside variable labels. `datadeposit`
-brings all of it to R and Python:
+keeps all of it in the R and Python versions:
 
 - **Question text stored in characteristics**, such as `q1[question]`, including quotes,
   dollar signs, backticks, line breaks, and accented characters.
@@ -307,8 +307,8 @@ brings all of it to R and Python:
   with its row when you filter, sort, or merge. `haven::na_tag()` reads it in R, and
   `datadeposit.missing_codes()` reads it in Python.
 - **Shared value label sets and label languages** (`label language`).
-- **`svyset`, `xtset`, and similar settings**, which return when the data come back to Stata.
-- **Exact numbers.** Doubles pass through the csv to the last binary digit, floats stay
+- **`svyset`, `xtset`, and similar settings**, which are restored when the data are loaded back into Stata.
+- **Exact numbers.** Doubles are written to the csv exactly, to the last binary digit, floats stay
   floats, and dates and datetimes are written as ISO text. Base R's csv reader is not
   exact for 17-digit numbers, so the R setup script checks and corrects each one.
 
@@ -333,8 +333,8 @@ In R and Python the same step is `deposit_apply(df, "cb")`.
 
 ## If something is missing on your machine
 
-`datadeposit` finishes the deposit with what the machine has and tells you how to add
-the rest.
+`datadeposit` finishes the deposit with the software installed on the machine and prints
+instructions for adding the rest.
 
 | Situation | What you see | What to do |
 |---|---|---|
@@ -342,7 +342,7 @@ the rest.
 | R is installed where Stata cannot find it | the same note | `rscript("C:/path/to/Rscript.exe")`, or set the environment variable `DATADEPOSIT_RSCRIPT` |
 | Python without openpyxl, or R without writexl | no `_codebook.xlsx`; the csv tables and the Markdown codebook are complete | `python3 -m pip install openpyxl`, or `install.packages("writexl")` |
 | The receiver's Python has no pandas | the setup script stops with the install command | `python3 -m pip install pandas` |
-| The receiver has Stata 14 or 15 | `setup.do` says it needs Stata 16 | open `data/<name>.dta` directly; it holds the same data and labels |
+| The receiver has Stata 14 or 15 | `setup.do` says it needs Stata 16 | open `data/<name>.dta` directly; it contains the same data and labels |
 | The receiver has Stata 13 or older | the same message, with the steps for old versions | import `data/<name>.csv` and take labels from the `metadata` tables, or ask the sender for an older `.dta` |
 | The receiver has no statistical software | | open `data/<name>.csv` and `codebook/<name>_codebook.xlsx` in Excel |
 | The deposit folder cannot be written | an error names the folder | choose another place with `to()` |
@@ -351,9 +351,9 @@ the rest.
 ## How the three versions stay in sync
 
 - **One specification.** [spec/DEPOSIT-SPEC.md](spec/DEPOSIT-SPEC.md) defines every file,
-  column, and formatting rule. If an implementation disagrees with it, the implementation
+  column, and formatting rule. If an implementation does not follow it, the implementation
   has a bug.
-- **One copy of each setup script.** `spec/templates/` holds the three setup scripts.
+- **One copy of each setup script.** `spec/templates/` contains the three setup scripts.
   `tools/sync_templates.py` copies them into the R and Python packages and embeds them in
   the Stata ado-file, and its `--check` mode fails when any copy differs. The same tool
   writes the version number from `VERSION` into every package.
@@ -362,10 +362,10 @@ the rest.
   after running the Stata tests on Stata 16 and on the current release. A GitHub Actions
   workflow that repeats the R and Python checks on Linux, macOS, and Windows is in
   `tools/ci/tests.yml`, ready to copy into `.github/workflows/`; it has not been run yet.
-- **A torture suite.** `tests/torture/` feeds 29 awkward inputs to all three languages:
+- **A torture suite.** `tests/torture/` runs 29 awkward inputs through all three languages:
   mislabeled files, odd encodings, ragged rows, binary data named `.txt`, and a folder
-  path with an apostrophe and accents. The three must make the same decision about each
-  input and write matching deposits.
+  path with an apostrophe and accents. The three must handle each input the same way and
+  write matching deposits.
 - **A hard survey file.** `tests/fixtures/make_fixtures.do` builds a survey with question
   text of 63,000 characters; quotes, dollar signs, backticks, and line breaks in labels
   and data; English and Spanish label languages; labelled extended missing codes; and
@@ -412,10 +412,10 @@ to shorten it.
   Windows line break comes back exactly. Base R keeps carriage returns only in csv files
   under 1 GB.
 - An R or Python missing string (`NA`, `None`) and an empty string are both written as
-  an empty field, so the difference does not survive a deposit.
+  an empty field, so the difference is lost in a deposit.
 - Python cannot store an extended missing code inside a date, so in date columns the code
   is kept only while the rows stay in their loaded order. A note tells you when it is dropped.
-- A Stata `strL` that holds binary data (a stored file) cannot pass through a csv. The
+- A Stata `strL` that contains binary data (a stored file) cannot be written to a csv. The
   command stops and names the variable.
 - Stata cannot read Parquet or `.rds` files, R cannot read Parquet without the arrow
   package, and Python cannot read `.rds`. Each says so and names the program to use.
