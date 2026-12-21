@@ -18,10 +18,10 @@ d Start with: help datadeposit
 d
 d Requires: Stata version 16
 d
-d Author: Eric A. Booth
+d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: email eric.a.booth@gmail.com
 d
 d Version: 0.1.3
-d Distribution-Date: 20261211
+d Distribution-Date: 20261220
 f stata/src/datadeposit.ado
 f stata/src/datadeposit.sthlp

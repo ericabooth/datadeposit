@@ -421,7 +421,8 @@ again with {cmd:replace}.{p_end}
 {marker author}{...}
 {title:Author}
 
-{pstd}Eric A. Booth{break}
+{pstd}Eric A. Booth, Sr Researcher, Texas 2036{break}
+Support: eric.a.booth@gmail.com{break}
 {browse "https://github.com/ericabooth/datadeposit"}{p_end}
 
 {pstd}

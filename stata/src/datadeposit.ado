@@ -1,4 +1,4 @@
-*! version 0.1.3  11dec2026  Eric A. Booth
+*! version 0.1.3  11dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the

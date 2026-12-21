@@ -438,5 +438,5 @@ docs/           task-by-task walkthroughs
 
 ## Author
 
-Eric A. Booth. MIT license. Questions and bug reports are welcome on the
+Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com). MIT license. Questions and bug reports are welcome on the
 [issues page](https://github.com/ericabooth/datadeposit/issues).
