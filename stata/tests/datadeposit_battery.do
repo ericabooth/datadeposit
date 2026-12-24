@@ -280,8 +280,8 @@ replace x = .b in 3
 datadeposit, to(wide2600) replace nostats
 check `"r(verified) == "passed""' "2,602-column file rebuilds from the csv with setup.do"
 
-* --- 11. fixes (0.1.2) ---------------------------------------------------------------------
-* files that share a stem get suffixed names; this used to stop with r(100) "{ required"
+* --- 11. same-stem files -------------------------------------------------------------------
+* files that share a stem get suffixed names
 capture mkdir samestem
 sysuse auto, clear
 keep make price mpg
@@ -296,8 +296,8 @@ check "`src' == 0" "a folder holding files with the same stem deposits"
 check `""`sver'" == "passed""' "same-stem deposit round trip passed"
 check `"`: list posof "cars_2" in sds' > 0 & `: list posof "cars_3" in sds' > 0"' "the second and third same-stem files are named cars_2 and cars_3"
 
-* --- 12. fixes (0.1.3) ---------------------------------------------------------------------
-* with no R, r(formats) and the receipt used to list rds although no .rds was written
+* --- 12. formats listed without R ----------------------------------------------------------
+* with no R, r(formats) and the receipt leave out rds, because no .rds is written
 sysuse auto, clear
 datadeposit, to(nor_deposit) rscript(none) replace
 local nfm "`r(formats)'"
