@@ -191,7 +191,7 @@ rerun of the script then refreshes the copy your team shares.
 ```stata
 * ... cleaning and merging ...
 save "derived/survey_clean.dta", replace
-datadeposit, to("share/survey_deposit") title("Resident survey, cleaned") ///
+datadeposit, to("share/survey_deposit") name(survey) title("Resident survey, cleaned") ///
     authors("Eric A. Booth; Jane Analyst") license("CC-BY-4.0") onlarge(lean) replace
 ```
 
@@ -285,10 +285,11 @@ datadeposit, changes("Negative incomes set to missing")
 ```
 
 After `datadeposit use`, a deposit with no `to()` goes to `survey_deposit_v2` beside the
-original and becomes version 2. Its `MANIFEST.json` records the parent's folder,
-version, and hash under `derived_from`, and its README states what changed. The same
-steps work across languages, so an R user can load a deposit that Stata wrote, change
-it, and publish version 3:
+original and becomes version 2. The new folder's name starts with `survey` because the
+first call set `name(survey)`. Its `MANIFEST.json` records the parent's folder, version,
+and hash under `derived_from`, and its README states what changed. The same steps work
+across languages, so an R user can load a deposit that Stata wrote, change it, and
+publish version 3:
 
 ```r
 d <- deposit_use("share/survey_deposit_v2")

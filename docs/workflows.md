@@ -12,7 +12,7 @@ script refreshes the shared copy.
 
 ```stata
 use "derived/survey_clean.dta", clear
-datadeposit, to("share/survey_deposit") title("Resident survey, cleaned") ///
+datadeposit, to("share/survey_deposit") name(survey) title("Resident survey, cleaned") ///
     authors("Eric A. Booth") onlarge(lean) replace
 ```
 ```r
