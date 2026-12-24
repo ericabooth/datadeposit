@@ -275,5 +275,7 @@ characters and made unique with numeric suffixes.
 
 Values Stata cannot store are converted before types are chosen, and the
 writer prints a note: infinite and out-of-range numbers become missing,
-integers beyond 2^53 become text, time zones are converted to UTC, time
-spans become seconds, and list, dictionary, and complex values become text.
+integers beyond 2^53 in an R or Python data frame become text, time zones
+are converted to UTC, time spans become seconds, and list, dictionary, and
+complex values become text. In delimited text, integers beyond 2^53 are
+read as doubles without a note and can lose their last digits.

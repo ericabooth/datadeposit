@@ -13,7 +13,7 @@ if [ -x "$STATA" ]; then
   mkdir plus
   cat > i.do <<DO
 sysdir set PLUS "$T/plus"
-net install datadeposit, from("https://raw.githubusercontent.com/ericabooth/datadeposit/main/") replace force
+net install datadeposit, from("https://raw.githubusercontent.com/ericabooth/datadeposit/main/") replace
 discard
 which datadeposit
 sysuse auto, clear

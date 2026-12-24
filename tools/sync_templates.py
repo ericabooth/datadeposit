@@ -87,7 +87,8 @@ def targets():
     pyp = ROOT / "python" / "pyproject.toml"
     if pyp.exists():
         files[pyp] = re.sub(r'^version = ".*"$', 'version = "%s"' % v, pyp.read_text(), flags=re.M)
-    for p in [ROOT / "python" / "src" / "datadeposit" / "__init__.py", ROOT / "r" / "R" / "util.R"]:
+    for p in [ROOT / "python" / "src" / "datadeposit" / "__init__.py",
+              ROOT / "python" / "src" / "datadeposit" / "api.py", ROOT / "r" / "R" / "util.R"]:
         if p.exists():
             files[p] = re.sub(r'(PACKAGE_VERSION\s*(?:=|<-)\s*")[^"]*(")', r"\g<1>%s\g<2>" % v, p.read_text())
     pkg = ROOT / "datadeposit.pkg"

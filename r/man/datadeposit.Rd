@@ -36,7 +36,7 @@ datadeposit(
 \item{data}{a data frame, a named list of data frames, or file paths
 (\code{.dta} files are read with every label, note, and characteristic).}
 
-\item{to}{the deposit folder; defaults to \code{<name>_deposit} beside the source.}
+\item{to}{the deposit folder; defaults to \code{<name>_deposit} in the working directory.}
 
 \item{name}{dataset name (the file stem used inside the deposit).}
 

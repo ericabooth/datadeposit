@@ -113,9 +113,11 @@ archive expects.
 
 {pstd}
 The same command exists in R ({cmd:datadeposit()}) and Python
-({cmd:datadeposit.datadeposit()}). All three write the same folder: the metadata
-tables, setup scripts, codebook, and DDI file are identical byte for byte, and the
-data files agree value for value. The repository's tests compare the three.
+({cmd:datadeposit.datadeposit()}). All three write the same folder: the setup
+scripts and the metadata tables are identical byte for byte, apart from the summary
+statistics, which agree to about six digits. The Markdown codebook and the DDI file
+differ only in those statistics and in the lines that name the writer and the time,
+and the data files agree value for value. The repository's tests compare the three.
 {p_end}
 
 {pstd}
@@ -224,10 +226,12 @@ applies storage types; {opt nochars} leaves characteristics alone.
 {p2col:{cmd:metadata/}{it:ds}{cmd:_variables.csv}}one row per variable{p_end}
 {p2col:{cmd:metadata/}{it:ds}{cmd:_valuelabels.csv}}every value label{p_end}
 {p2col:{cmd:metadata/}{it:ds}{cmd:_chars.csv}}notes and characteristics{p_end}
+{p2col:{cmd:metadata/}{it:ds}{cmd:_dataset.csv}}dataset label, size, and sort order{p_end}
 {p2col:{cmd:metadata/}{it:ds}{cmd:_summary.csv}, {cmd:_frequencies.csv}}statistics{p_end}
 {p2col:{cmd:codebook/}{it:ds}{cmd:_codebook.md .xlsx}}codebook to read{p_end}
 {p2col:{cmd:codebook/}{it:ds}{cmd:_ddi.xml}}DDI Codebook 2.5{p_end}
 {p2col:{cmd:setup/}{it:ds}{cmd:_setup.do .R .py}}rebuild the data from the csv{p_end}
+{p2col:{cmd:docs/}}files passed with {cmd:include()}{p_end}
 {p2colreset}{...}
 
 {pstd}
@@ -248,7 +252,7 @@ prints a note for each thing it changed on the way in.
 
 {phang2}o Delimited text with commas, tabs, pipes, or semicolons, whatever the
 extension ({cmd:.csv}, {cmd:.txt}, {cmd:.tsv}, {cmd:.dat}), including semicolon files
-with decimal commas and gzipped files.{p_end}
+with decimal commas and gzipped files (on Windows, unzip them first).{p_end}
 {phang2}o Text in Latin-1, UTF-8 with a byte-order mark, or UTF-16, which is
 converted to UTF-8.{p_end}
 {phang2}o Stata, Excel, and SPSS files, including ones with the wrong extension.{p_end}
@@ -415,7 +419,8 @@ again with {cmd:replace}.{p_end}
 
 {pstd}{cmd:datadeposit verify} stores {cmd:r(ok)}, {cmd:r(files_bad)}, and
 {cmd:r(roundtrip_ok)}. {cmd:datadeposit use} stores {cmd:r(dataset)},
-{cmd:r(source)}, {cmd:r(deposit)}, and {cmd:r(version)}.{p_end}
+{cmd:r(source)}, {cmd:r(deposit)}, and {cmd:r(version)}. {cmd:datadeposit apply}
+stores {cmd:r(n_applied)}, {cmd:r(not_found)}, and {cmd:r(dropped)}.{p_end}
 
 
 {title:Companion book}

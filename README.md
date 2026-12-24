@@ -24,9 +24,11 @@ datadeposit("survey.dta", to = "survey_deposit", title = "Spring 2026 resident s
 datadeposit("survey.dta", to="survey_deposit", title="Spring 2026 resident survey", replace=True)
 ```
 
-The three versions write the same folder. The metadata tables, setup scripts, codebook,
-and DDI file match byte for byte, and the data files match value for value. A test suite
-compares the three on every change.
+The three versions write the same folder. The setup scripts and the metadata tables match
+byte for byte, apart from the summary statistics, which agree to about six digits. The
+Markdown codebook and the DDI file differ only in those statistics and in the lines that
+name the writer and the time, and the data files match value for value.
+`tools/run_all_tests.sh` compares the three.
 
 ## Install
 
@@ -36,7 +38,7 @@ people who receive a deposit do not need to install anything.
 ### Stata
 
 ```stata
-net install datadeposit, from("https://raw.githubusercontent.com/ericabooth/datadeposit/main/") replace force
+net install datadeposit, from("https://raw.githubusercontent.com/ericabooth/datadeposit/main/") replace
 discard
 which datadeposit
 help datadeposit
@@ -202,7 +204,9 @@ other scripts read.
 a stale copy beside a new one. It refuses to touch a folder that is not a deposit.
 `onlarge(lean)` keeps the line working as the data grow, as the section on large files
 explains. The R and Python versions take the same options, written `replace = TRUE` and
-`on_large = "lean"`.
+`on_large = "lean"`. A few names differ: `maxsize()` is `max_size_gb`, `allowlarge` is
+`allow_large`, `onlarge()` is `on_large`, and `nostats`, `noverify`, and `nohash` are
+`stats`, `verify`, and `hash` set to `FALSE` (`False` in Python).
 
 ## Any data file, or a whole folder
 
@@ -227,7 +231,7 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 | Delimited text with commas, tabs, pipes, or semicolons, whatever the extension (`.csv`, `.txt`, `.tsv`, `.dat`) | read as a table; a note names the delimiter |
 | Semicolon-delimited with decimal commas (European exports) | read with the right decimals |
 | Text in Latin-1, UTF-8 with a byte-order mark, or UTF-16 | read and converted to UTF-8, with a note |
-| A gzipped text table (`.csv.gz`) | read as a table |
+| A gzipped text table (`.csv.gz`) | read as a table (in Stata on Windows, unzip it first) |
 | A Stata, Excel, or SPSS file with the wrong extension | recognized and read as what it is |
 | A column of ZIP codes or IDs that start with 0 | kept as text, so `01234` stays `01234` |
 | `NA`, `N/A`, `NaN`, `null`, or `.` in a numeric column | read as missing, with a note |
@@ -235,11 +239,17 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 | Binary data named `.txt`, prose notes, an empty file, a table with ragged rows | refused, with the reason and the row at fault |
 | Code and documents (`.do`, `.R`, `.py`, `.pdf`, `.md`) | skipped in a folder; pass them with `include()` to ship them in `docs/` |
 
-In folder mode the command deposits every table it finds, lists each file it skipped with
-the reason, and gives two files with the same stem (`a.csv` and `a.csv.gz`) distinct
-names. Values that Stata cannot store are converted, and a note says so: infinite numbers
-become missing, integers too long for a double become text, and times with a time zone
-are converted to UTC.
+In folder mode the command looks only at `.dta` files unless you give a `pattern`. With
+`pattern("*")` it deposits every table it finds, lists each file it skipped with the
+reason, and gives two files with the same stem (`a.csv` and `a.csv.gz`) distinct names.
+Python stops at an `.rds` file and R stops at a Parquet file, so choose a narrower
+pattern for a folder that holds one.
+
+Values that Stata cannot store are converted, and a note says so: infinite numbers become
+missing, times with a time zone are converted to UTC, and whole numbers too long for a
+double become text when they come from an R or Python data frame. In a text file, an ID
+column with more than 15 digits is read as numbers and can lose its last digits, so load
+that file yourself with the ID as text and deposit the data.
 
 ## Large files
 
@@ -249,7 +259,7 @@ exceed 5 GB, the command stops and writes nothing, because a full deposit of a 4
 
 | Option | What you get |
 |---|---|
-| `lean` | your native file (`.dta` from Stata, `.rds` from R) plus one csv and all three setup scripts; colleagues build their own copy from the csv when they need it |
+| `lean` | your native file (`.dta` from Stata, `.rds` from R; from Python, a `.dta` when the source was one) plus one csv and all three setup scripts; colleagues build their own copy from the csv when they need it |
 | `nodata` | the codebook, metadata, and setup scripts only, for when you share the data another way |
 | `allowlarge` | every format anyway |
 | `maxsize(#)` | a different limit, in GB |
@@ -417,8 +427,9 @@ to shorten it.
   is kept only while the rows stay in their loaded order. A note tells you when it is dropped.
 - A Stata `strL` that contains binary data (a stored file) cannot be written to a csv. The
   command stops and names the variable.
-- Stata cannot read Parquet or `.rds` files, R cannot read Parquet without the arrow
-  package, and Python cannot read `.rds`. Each says so and names the program to use.
+- Stata cannot read Parquet or `.rds` files, and Python cannot read `.rds`. In R, read a
+  Parquet file with `arrow::read_parquet()` and deposit the data frame. Each says so and
+  names the program to use.
 - Excel opens the csv, but on Windows a double-click can misread accented characters.
   Use Data > From Text/CSV, or add `xlsx` to `formats()`.
 - The Stata command's R step and file hashing are written for Windows but have not been

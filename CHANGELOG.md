@@ -4,8 +4,9 @@
 
 - Stata: when R (Rscript) was not found, the receipt and `r(formats)` still listed `rds`,
   although no `.rds` was written. Both now list only the formats on disk for every
-  dataset, which also drops `xlsx` when a dataset is too large for Excel. R and Python
-  were not affected; their version number moves with Stata's.
+  dataset, which also drops `xlsx` when a dataset is too large for Excel. R was not
+  affected. The Python receipt still lists `rds`, followed by a note that none was
+  written. The version numbers of R and Python move with Stata's.
 
 ## 0.1.2 (2026-11-14)
 
@@ -53,7 +54,8 @@ First release of the Stata, R, and Python packages and of deposit specification 
 - Exact round trips for doubles and floats, including a correction for base R's csv reader.
 - Source files recognized by content: delimited text with any common delimiter or
   encoding, gzipped text, Stata, Excel, and SPSS files, whatever the extension. Folder
-  mode deposits every table and lists what it skipped and why.
+  mode deposits every table that matches `pattern()` (`*.dta` by default) and lists what
+  it skipped and why.
 - A size check (5 GB by default) with the `lean`, `nodata`, `allowlarge`, and
   `onlarge(lean)` choices.
 - Version lineage: a deposit made from `datadeposit use` data records its parent.
