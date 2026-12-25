@@ -428,9 +428,9 @@ to shorten it.
   is kept only while the rows stay in their loaded order. A note tells you when it is dropped.
 - A Stata `strL` that contains binary data (a stored file) cannot be written to a csv. The
   command stops and names the variable.
-- Stata cannot read Parquet or `.rds` files, and Python cannot read `.rds`. In R, read a
-  Parquet file with `arrow::read_parquet()` and deposit the data frame. Each says so and
-  names the program to use.
+- The Stata version does not read Parquet or `.rds` files, and the Python version does not
+  read `.rds`. Load a Parquet file with `import parquet` in StataNow 19.5 or with
+  `arrow::read_parquet()` in R, and deposit the data in memory.
 - Excel opens the csv, but on Windows a double-click can misread accented characters.
   Use Data > From Text/CSV, or add `xlsx` to `formats()`.
 - The Stata command's R step and file hashing are written for Windows but have not been
