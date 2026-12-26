@@ -7,7 +7,7 @@ cleans a survey in Stata, a colleague models it in R, a partner organization rea
 Python, and a program officer opens it in Excel. Something is usually lost at each
 handoff: value labels, notes, the wording of the survey questions, or the precision of a number.
 
-Data archives such as ICPSR and Harvard Dataverse solved this problem long ago. They
+Data archives such as ICPSR and Harvard Dataverse
 distribute each study as a folder with the data in plain text, a codebook, and setup
 files that rebuild the labelled data in each statistical package. `datadeposit` writes
 that kind of folder for you, so your colleagues and partners receive your analysis file
@@ -366,7 +366,7 @@ instructions for adding the rest.
   writes the version number from `VERSION` into every package.
 - **Reference deposits.** Stata writes deposits of the test files into `tests/golden/`.
   `tools/run_all_tests.sh` rebuilds them in R and Python and compares them file by file,
-  after running the Stata tests on Stata 16 and on the current release. A GitHub Actions
+  after running the Stata tests. A GitHub Actions
   workflow that repeats the R and Python checks on Linux, macOS, and Windows is in
   `tools/ci/tests.yml`, ready to copy into `.github/workflows/`; it has not been run yet.
 - **A torture suite.** `tests/torture/` runs 30 awkward inputs through all three languages:
@@ -395,8 +395,7 @@ instructions for adding the rest.
 | Hashes, version lineage, size check | | | | | yes |
 | Reads mislabeled and oddly encoded files | | | | | yes |
 
-For packaging data to share or archive across Stata, R, Python, and Excel, `datadeposit`
-covers what these tools do and adds the R and Python halves. It does not yet recode
+`datadeposit` packages data to share or archive across Stata, R, Python, and Excel. It does not recode
 values from a codebook, harmonize waves before appending, read DDI files, or write SPSS
 and SAS syntax. For those tasks, keep using `iecodebook`, the wave comparison in
 `datadictionary`, or DDIwR.
