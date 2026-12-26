@@ -269,7 +269,7 @@ dd_is_deposit <- function(folder) {
 # check the files that the deposit needs before anything in `to` is changed
 dd_check_sources <- function(to, replace, include, files) {
   for (f in include) if (!file.exists(f) || dir.exists(f)) stop("include file ", f, " not found", call. = FALSE)
-  b <- tolower(basename(include))
+  b <- tolower(basename(as.character(include)))
   if (anyDuplicated(b)) stop("two include files are named ", basename(include)[duplicated(b)][1], "; rename one of them", call. = FALSE)
   if (replace && dir.exists(to)) {
     root <- paste0(normalizePath(to, winslash = "/"), "/")

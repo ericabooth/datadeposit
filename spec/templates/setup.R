@@ -76,8 +76,9 @@ local({
   dfile <- file.path(root, "data", paste0(ds, ".csv"))
   if (!file.exists(dfile)) stop("setup: missing ", dfile, call. = FALSE)
   # integers parse exactly in base R; doubles and floats are read as text and
-  # converted below, because base R's parser can miss the last binary digit
-  cls <- ifelse(vars$kind == "numeric" & vars$extended_missing != "1" &
+  # converted below, because base R's parser can miss the last binary digit; so
+  # is a single column, where a missing number is a pair of quotes
+  cls <- ifelse(vars$kind == "numeric" & vars$extended_missing != "1" & K > 1 &
                   vars$stata_type %in% c("byte", "int", "long"), "numeric", "character")
   # read.csv turns a carriage return inside quoted text into nothing, so when
   # the file has one (datadeposit writes \n line endings, so any \r is inside
