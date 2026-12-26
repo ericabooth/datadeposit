@@ -1521,6 +1521,8 @@ program define _ddp_apply_core, rclass
             }
             mata: st_local("cut", strofreal(strpos(st_local("txt"), "[cut for Excel; full text in") > 0))
             if `cut' continue
+            * notes added since the deposit stay: the number of notes never falls
+            if "`cn'" == "note0" & real("`: char `cv'[note0]'") > real("`txt'") & !missing(real("`: char `cv'[note0]'")) continue
             mata: st_global(st_local("cv") + "[" + st_local("cn") + "]", st_local("txt"))
             local ++nchars
         }
