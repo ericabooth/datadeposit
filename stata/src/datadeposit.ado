@@ -1,4 +1,4 @@
-*! version 0.1.5  26dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.1.6  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the
@@ -226,13 +226,17 @@ program define _ddp_create, rclass
             mata: st_local("stem_1", _ddp_cleanname(st_local("name")))
             local stems `stem_1'
         }
-        * two files with the same stem (a.csv and a.csv.gz): suffix the later one
+        * two files with the same stem (a.csv and a.csv.gz): suffix the later one.
+        * Names that differ only in case are the same file on macOS and Windows.
         local seen
+        local seen_l
         forvalues d = 1/`nds' {
             local st `stem_`d''
-            if `: list posof "`st'" in seen' {
+            local st_l = strlower("`st'")
+            if `: list posof "`st_l'" in seen_l' {
                 local k 2
-                while `: list posof "`st'_`k'" in seen' | `: list posof "`st'_`k'" in stems' {
+                local stems_l = strlower("`stems'")
+                while `: list posof "`st_l'_`k'" in seen_l' | `: list posof "`st_l'_`k'" in stems_l' {
                     local ++k
                 }
                 mata: st_local("fb", _ddp_basename(st_local("src_`d'")))
@@ -240,6 +244,7 @@ program define _ddp_create, rclass
                 local stem_`d' `st'_`k'
             }
             local seen `seen' `stem_`d''
+            local seen_l = strlower("`seen'")
         }
         local stems `seen'
     }
@@ -318,6 +323,9 @@ program define _ddp_create, rclass
             frame drop `EF'
         }
         else {
+            * preserve keeps the file name, the formats, the sort order, and the
+            * changed-data flag of the user's data until the deposit is written
+            preserve
             quietly count `if' `in'
             local N = r(N)
             _ddp_estimate `varlist' `if' `in', n(`N')
@@ -376,6 +384,32 @@ program define _ddp_create, rclass
     }
     local bigdata = (`largest' > 1e9)
 
+    * ---- check the files to read before an earlier deposit is cleared --------
+    local incnames
+    foreach f of local include {
+        confirm file `"`f'"'
+        mata: st_local("fb", strlower(_ddp_basename(st_local("f"))))
+        if `: list posof `"`fb'"' in incnames' {
+            di as err `"include(): two files are named `fb'; rename one, because docs/ holds one file of each name"'
+            exit 602
+        }
+        local incnames `"`incnames' `"`fb'"'"'
+        mata: st_local("inside", strofreal(_ddp_inside(st_local("f"), st_local("to"))))
+        if `inside' & "`replace'" != "" {
+            di as err `"include(): `f' is inside `to', which replace clears first; copy it elsewhere"'
+            exit 602
+        }
+    }
+    if `filesmode' {
+        forvalues d = 1/`nds' {
+            mata: st_local("inside", strofreal(_ddp_inside(st_local("src_`d'"), st_local("to"))))
+            if `inside' & "`replace'" != "" {
+                di as err `"`src_`d'' is inside `to', which replace clears first; choose another folder in to()"'
+                exit 602
+            }
+        }
+    }
+
     * ---- prepare the folder -------------------------------------------------
     local docsopt
     if `"`include'"' != "" local docsopt docs
@@ -403,7 +437,6 @@ program define _ddp_create, rclass
         else {
             local subset = (`"`varlist'`if'`in'"' != "")
             if `subset' {
-                preserve
                 if `"`if'`in'"' != "" quietly keep `if' `in'
                 if `"`varlist'"' != "" keep `varlist'
             }
@@ -415,7 +448,7 @@ program define _ddp_create, rclass
                 local k_`d' = r(k)
                 if !r(ok_rds) local ok_rds 0
             }
-            if `subset' restore
+            restore
             if `rc' exit `rc'
         }
     }
@@ -568,7 +601,11 @@ program define _ddp_export_csv
         else if substr("`f'", 1, 3) == "%td" | (substr("`f'", 1, 2) == "%d") format `v' %tdCCYY-NN-DD
         else if substr("`f'", 1, 3) == "%tc" format `v' %tcCCYY-NN-DD_HH:MM:SS.sss
         else if substr("`f'", 1, 3) == "%tC" format `v' %tCCCYY-NN-DD_HH:MM:SS.sss
-        else if "`t'" == "double" format `v' %24.17g
+        else if "`t'" == "double" {
+            * %24.17g writes 16 digits for values from 1e19 up to 1e20
+            quietly count if abs(`v') >= 1e19 & abs(`v') < 1e20
+            format `v' `=cond(r(N), "%24.16e", "%24.17g")'
+        }
         else if "`t'" == "float" format `v' %16.9g
         else format `v' %20.0g
     }
@@ -585,6 +622,7 @@ program define _ddp_export_csv
         if !_rc mata: _ddp_prepend(st_local("body"), st_local("using"), st_local("hdr"))
     }
     local rc = _rc
+    if !`rc' & `: word count `varlist'' == 1 mata: _ddp_fill_blank_lines(st_local("using"))
     local j 0
     foreach v of local varlist {
         local ++j
@@ -1135,7 +1173,7 @@ program define _ddp_use, rclass
         di as err `"`dep' is not a datadeposit folder (no MANIFEST.json)"'
         exit 601
     }
-    mata: st_local("unfin", strofreal(strpos(_ddp_slurp(st_local("dep") + "/MANIFEST.json"), "incomplete") > 0))
+    mata: st_local("unfin", strofreal(strpos(_ddp_slurp(st_local("dep") + "/MANIFEST.json"), _ddp_unfinished()) > 0))
     if `unfin' {
         di as err `"the deposit in `dep' did not finish; run datadeposit again with replace"'
         exit 601
@@ -1195,7 +1233,7 @@ program define _ddp_verify, rclass
         di as err `"`dep' is not a datadeposit folder (no MANIFEST.json)"'
         exit 601
     }
-    mata: st_local("unfin", strofreal(strpos(_ddp_slurp(st_local("dep") + "/MANIFEST.json"), "incomplete") > 0))
+    mata: st_local("unfin", strofreal(strpos(_ddp_slurp(st_local("dep") + "/MANIFEST.json"), _ddp_unfinished()) > 0))
     if `unfin' {
         di as err `"the deposit in `dep' did not finish; run datadeposit again with replace"'
         exit 601
@@ -1296,8 +1334,11 @@ program define _ddp_apply, rclass
     }
     local vab = c(varabbrev)
     set varabbrev off
+    preserve
     capture noisily _ddp_apply_core, fv(`AV') fl(`AL') fc(`AC') `types' `chars'
     local rc = _rc
+    if `rc' restore
+    else restore, not
     set varabbrev `vab'
     foreach fr in `AV' `AL' `AC' {
         capture frame drop `fr'
@@ -1398,11 +1439,14 @@ program define _ddp_apply_core, rclass
         }
     }
     if "`drops'" != "" drop `drops'
+    * all at once, so that two variables can exchange names
     while "`renames'" != "" {
         gettoken a renames : renames
         gettoken b renames : renames
-        rename `a' `b'
+        local rfrom `rfrom' `a'
+        local rto `rto' `b'
     }
+    if "`rfrom'" != "" rename (`rfrom') (`rto')
     quietly ds
     local inmem `r(varlist)'
     di as txt "datadeposit apply: " as res `napplied' as txt " variables updated, " ///
@@ -1441,6 +1485,50 @@ void _ddp_writecsv(string scalar path, string matrix M)
         fwrite(fh, line + char(10))
     }
     fclose(fh)
+}
+
+// the marker of an unfinished deposit, as _ddp_prepare_target writes it
+string scalar _ddp_unfinished()
+{
+    string scalar q
+    q = char(34)
+    return(q + "status" + q + ": " + q + "incomplete" + q)
+}
+
+// 1 when file is inside folder root
+real scalar _ddp_inside(string scalar file, string scalar root)
+{
+    string scalar r
+    r = _ddp_normpath(root) + "/"
+    return(substr(_ddp_normpath(file), 1, strlen(r)) == r)
+}
+
+// absolute lower-case path without empty, . and .. parts, for comparing
+string scalar _ddp_normpath(string scalar p)
+{
+    string rowvector parts
+    string scalar out
+    real scalar i
+    parts = _ddp_split(strlower(_ddp_abspath(p)), "/")
+    out = ""
+    for (i = 1; i <= cols(parts); i++) {
+        if (parts[i] == "" | parts[i] == ".") continue
+        if (parts[i] == "..") out = substr(out, 1, max((strrpos(out, "/") - 1, 0)))
+        else out = out + "/" + parts[i]
+    }
+    return(out)
+}
+
+// import delimited skips empty lines, so in a one-column csv an empty line
+// (a missing number) is written as a pair of quotes, which every reader keeps
+void _ddp_fill_blank_lines(string scalar path)
+{
+    string scalar s, nl, q
+    s = subinstr(_ddp_slurp(path), char(13) + char(10), char(10))
+    nl = char(10)
+    q = char(34) + char(34)
+    while (strpos(s, nl + nl)) s = subinstr(s, nl + nl, nl + q + nl)
+    _ddp_spit(path, s)
 }
 
 string scalar _ddp_slurp(string scalar path)
@@ -2447,7 +2535,7 @@ void _ddp_readme()
     stems = tokens(st_local("stems"))
     fmts = st_local("fmts")
     prof = st_local("profile")
-    pkg = "datadeposit 0.1.5"
+    pkg = "datadeposit 0.1.6"
     tit = st_local("title")
     if (tit == "") tit = "Data deposit: " + invtokens(stems, ", ")
     out = "# " + tit + nl + nl
@@ -2564,7 +2652,7 @@ void _ddp_write_manifest()
     files = tokens(st_local("flist"))
     out = "{" + nl
     out = out + "  " + _ddp_js("datadeposit") + ": " + _ddp_js("1.0") + "," + nl
-    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.5") + "," + nl
+    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.6") + "," + nl
     out = out + "  " + _ddp_js("software") + ": " + _ddp_js("Stata " + st_local("dversion")) + "," + nl
     out = out + "  " + _ddp_js("created") + ": " + _ddp_js(_ddp_now()) + "," + nl
     out = out + "  " + _ddp_js("title") + ": " + _ddp_js(st_local("title")) + "," + nl
@@ -2644,7 +2732,7 @@ void _ddp_clear_deposit(string scalar root)
     real scalar i, n, j
     string scalar sub
     string colvector f
-    if (strpos(_ddp_slurp(root + "/MANIFEST.json"), "incomplete")) {
+    if (strpos(_ddp_slurp(root + "/MANIFEST.json"), _ddp_unfinished())) {
         // an unfinished deposit lists no files: remove what datadeposit writes
         printf("{txt}datadeposit: an earlier deposit in this folder did not finish; replacing it\n")
         for (i = 1; i <= 5; i++) {

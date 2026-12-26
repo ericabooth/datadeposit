@@ -44,9 +44,7 @@ which datadeposit
 help datadeposit
 ```
 
-`datadeposit` needs Stata 16 or later and no other community-contributed commands. The
-package ships `datadeposit.pkg` and `stata.toc`, so Stata's installer copies the command
-and its help file in one call. If `which datadeposit` prints a path and a version line,
+`datadeposit` needs Stata 16 or later and no other community-contributed commands. If `which datadeposit` prints a path and a version line,
 the install worked.
 
 ### R
@@ -238,7 +236,7 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 | `NA`, `N/A`, `NaN`, `null`, or `.` in a numeric column | read as missing, with a note |
 | Repeated or unusable column names | renamed (`id`, `id_2`); the original name stays in the csv and the codebook |
 | Binary data named `.txt`, prose notes, an empty file, a table with ragged rows | refused, with the reason and the row at fault |
-| Code and documents (`.do`, `.R`, `.py`, `.pdf`, `.md`) | skipped in a folder; pass them with `include()` to ship them in `docs/` |
+| Code and documents (`.do`, `.R`, `.py`, `.pdf`, `.md`) | skipped in a folder; pass them with `include()` to copy them into `docs/` |
 
 In folder mode the command looks only at `.dta` files unless you give a `pattern`. With
 `pattern("*")` it deposits every table it finds, lists each file it skipped with the
@@ -420,6 +418,8 @@ to shorten it.
   `setup.do` as a Windows line break, because Stata's csv import cannot keep it. A
   Windows line break comes back exactly. Base R keeps carriage returns only in csv files
   under 1 GB.
+- A date with a fraction of a day, or a datetime with a fraction of a millisecond, loses the
+  fraction in the csv. The round-trip check reports it.
 - An R or Python missing string (`NA`, `None`) and an empty string are both written as
   an empty field, so the difference is lost in a deposit.
 - Python cannot store an extended missing code inside a date, so in date columns the code

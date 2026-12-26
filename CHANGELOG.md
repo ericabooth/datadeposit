@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.6 (2026-12-27)
+
+These changes are in the Stata command.
+
+- `datadeposit` keeps the file name and the changed-data flag of the data in memory, so a
+  later `save, replace` writes to your own file.
+- `replace` checks `files()`, `folder()`, and `include()` before it clears the earlier deposit,
+  and stops when one of those files is inside it.
+- Datasets whose names differ only in upper and lower case get distinct names.
+- `datadeposit apply` can exchange the names of two variables, and it leaves the data
+  unchanged when a table entry cannot be applied.
+- Doubles from 1e19 up to 1e20 are written with 17 digits, and a one-column csv keeps the rows
+  with a missing number.
+
 ## 0.1.5 (2026-12-26)
 
 - SPSS `.sav` files can be deposited from Stata, by name or in folder mode.

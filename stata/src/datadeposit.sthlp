@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.5  26dec2026}{...}
+{* *! version 0.1.6  27dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}
@@ -171,7 +171,13 @@ synonym.
 {phang}
 {opt replace} overwrites an earlier deposit. It refuses a folder that does not
 contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes only the
-files that manifest lists, so it never empties an unrelated folder.
+files that manifest lists. It also stops, before it deletes anything, when a file in
+{cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would replace.
+{p_end}
+
+{phang}
+{opt include(filelist)} copies files into {cmd:docs/}. Each file needs a different
+name, because {cmd:docs/} is one folder.
 {p_end}
 
 {phang}
@@ -211,7 +217,8 @@ deposit's {cmd:metadata/} folder or in its codebook {cmd:.xlsx}, and applies the
 labels, value labels, formats, and characteristics to the data in memory. Add a
 column {cmd:new_name} to rename variables and a column {cmd:drop} (1 to drop) to
 the variables table, in the manner of {cmd:iecodebook apply}. {opt types} also
-applies storage types; {opt nochars} leaves characteristics alone.
+applies storage types; {opt nochars} leaves characteristics alone. If a table entry
+cannot be applied, the command stops and the data in memory stay as they were.
 {p_end}
 
 
@@ -298,7 +305,9 @@ characteristics.{p_end}
 {pstd}
 Doubles round-trip exactly through the {cmd:.csv} (17 significant digits), floats
 round-trip to the same float, dates and datetimes are written as ISO text, and ZIP
-codes and other numeric-looking text stay text.
+codes and other numeric-looking text stay text. A date with a fraction of a day, or
+a datetime with a fraction of a millisecond, loses the fraction in the {cmd:.csv}, and
+the round-trip check reports it.
 {p_end}
 
 

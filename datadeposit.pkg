@@ -8,7 +8,7 @@ d Excel, DDI Codebook 2.5, Frictionless datapackage.json), and setup scripts
 d that rebuild the labelled data from the csv in Stata, R, and Python.
 d Variable labels, value labels, extended missing codes, notes, label
 d languages, and survey question text stored in characteristics are all
-d carried along. It reads Stata, delimited text, Excel, and SPSS files by
+d kept. It reads Stata, delimited text, Excel, and SPSS files by
 d content, and a size check stops deposits with files over 5 GB unless you
 d choose lean (native file plus csv), nodata, or allowlarge.
 d
@@ -21,7 +21,7 @@ d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: email eric.a.booth@gmail.com
 d
-d Version: 0.1.5
-d Distribution-Date: 20261226
+d Version: 0.1.6
+d Distribution-Date: 20261227
 f stata/src/datadeposit.ado
 f stata/src/datadeposit.sthlp

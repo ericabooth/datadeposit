@@ -348,6 +348,25 @@ export spss using "mixed/sp auto.sav", replace
 datadeposit, files("mixed/sp auto.sav") to(sav_deposit) replace
 check `"r(verified) == "passed""' "an SPSS file can be deposited"
 
+* --- 15. the user's data and files (0.1.6) ------------------------------------------------
+sysuse auto, clear
+save "own.dta", replace
+datadeposit, to(own_deposit) changes("Dropped incomplete interviews") formats(csv dta) replace
+check `""`c(filename)'" == "own.dta" & c(changed) == 0"' "the data in memory keep their file name"
+capture datadeposit verify own_deposit
+check "_rc == 0" "a deposit whose text has the word incomplete verifies"
+capture datadeposit, files("own_deposit/data/own.dta") to(own_deposit) replace
+check "_rc == 602" "a source inside the deposit it would replace is refused"
+capture datadeposit, to(own_deposit) include("nosuch.pdf") replace
+check "_rc == 601" "a missing include() file stops the command"
+capture datadeposit verify own_deposit
+check "_rc == 0" "the earlier deposit is unchanged after both errors"
+clear
+set obs 3
+gen double x = 3.5547737655511503e19 in 1
+datadeposit, to(onecol) formats(csv dta) replace
+check `"r(verified) == "passed""' "one column with missing numbers and a 17-digit value"
+
 cd "`here'"
 di as txt "{hline}"
 di as txt "BATTERY PASSED: $DD_N checks on Stata `c(stata_version)'"
