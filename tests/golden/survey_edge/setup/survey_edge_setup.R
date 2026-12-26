@@ -85,7 +85,7 @@ local({
     sent <- "\uE0CD"
     while (grepl(sent, txt, fixed = TRUE)) sent <- paste0(sent, "\uE0CE")
     txt <- gsub("\r", sent, txt, fixed = TRUE)
-    d <- utils::read.csv(text = txt, colClasses = unname(cls), na.strings = character(0),
+    d <- utils::read.csv(text = sub("\n$", "", txt), blank.lines.skip = FALSE, colClasses = unname(cls), na.strings = character(0),
                          check.names = FALSE, stringsAsFactors = FALSE, encoding = "UTF-8")
     rm(txt)
     for (j in seq_along(d)) {
@@ -93,7 +93,7 @@ local({
     }
   } else {
     if (has_cr) message("setup: note: files over 1 GB are read directly, so carriage returns inside text are dropped")
-    d <- utils::read.csv(dfile, colClasses = unname(cls), na.strings = character(0),
+    d <- utils::read.csv(dfile, blank.lines.skip = FALSE, colClasses = unname(cls), na.strings = character(0),
                          check.names = FALSE, stringsAsFactors = FALSE, fileEncoding = "UTF-8")
   }
   if (ncol(d) != K) {

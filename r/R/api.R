@@ -100,9 +100,9 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
   seen <- character(0)
   for (k in seq_along(items)) {
     st <- items[[k]]$stem
-    if (st %in% seen) {
+    if (tolower(st) %in% tolower(seen)) {   # names that differ only in case are one file on macOS and Windows
       i <- 2L
-      while (paste0(st, "_", i) %in% c(seen, stems)) i <- i + 1L
+      while (tolower(paste0(st, "_", i)) %in% tolower(c(seen, stems))) i <- i + 1L
       new <- paste0(st, "_", i)
       renamed <- c(renamed, sprintf("%s would also be named %s; it is named %s in the deposit",
                                     if (is.character(items[[k]]$src)) basename(items[[k]]$src) else st, st, new))
@@ -179,7 +179,9 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
 
   # ---- write
   dd_check_sources(to, replace, include, if (from_files) vapply(items, function(it) it$src, "") else character(0))
-  dd_prepare(to, replace, length(include) > 0)
+  kept <- if (replace) dd_kept_files(to) else character(0)
+  dd_check_kept(to, kept, stems, include)
+  dd_prepare(to, replace, length(include) > 0, kept)
   engines <- list()
   for (t in tabs) engines <- dd_one(to, t, fmts, stats, engines, say)
   for (f in include) {
@@ -188,7 +190,7 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
   info <- list(title = title, description = description, authors = authors, license = license, version = version,
                changes = changes, derived = tabs[[1]]$provenance, profile = profile, formats = fmts,
                package_version = PACKAGE_VERSION, software = paste("R", getRversion()), engine = "R",
-               max_gb = max_size_gb, largest = largest, size_override = size_override)
+               max_gb = max_size_gb, largest = largest, size_override = size_override, kept = kept)
   dd_write_datapackage(to, stems, info)
   dd_write_readme(to, stems, info)
   mhash <- dd_write_manifest(to, stems, info, engines, hash)
@@ -279,22 +281,37 @@ dd_check_sources <- function(to, replace, include, files) {
   }
 }
 
-dd_prepare <- function(to, replace, docs) {
+# files in a deposit folder that datadeposit did not write; replace leaves them alone
+dd_kept_files <- function(to) {
+  if (!dir.exists(to) || !dd_is_deposit(to)) return(character(0))
+  m <- jsonlite::fromJSON(file.path(to, "MANIFEST.json"))
+  here <- dd_list_files(to)
+  ours <- vapply(here, dd_is_ours, logical(1), USE.NAMES = FALSE)
+  if (identical(m$status, "incomplete")) {
+    mine <- if (is.null(m$kept)) startsWith(here, "docs/") else if (is.data.frame(m$kept)) here %in% m$kept$path else FALSE
+    return(here[mine | !ours])
+  }
+  own <- if (is.data.frame(m$files)) m$files$path else character(0)
+  here[!here %in% own | !ours]
+}
+
+# stop, before anything is deleted, when the new deposit would write over a kept file
+dd_check_kept <- function(to, kept, stems, include) {
+  new <- tolower(c(dd_planned_files(stems), if (length(include)) paste0("docs/", basename(include))))
+  hit <- kept[tolower(kept) %in% new]
+  if (length(hit)) stop(hit[1], " in ", to, " was not written by datadeposit, and the new deposit would replace it; ",
+                        "move or rename it first", call. = FALSE)
+}
+
+dd_prepare <- function(to, replace, docs, kept = character(0)) {
   if (dir.exists(to) && length(list.files(to, all.files = TRUE, no.. = TRUE))) {
     if (!replace) stop("folder ", to, " already exists; pass replace = TRUE to overwrite an earlier deposit", call. = FALSE)
     if (!dd_is_deposit(to)) stop(to, " is not a datadeposit folder (no MANIFEST.json written by datadeposit); ",
                                  "replace only overwrites earlier deposits, so nothing was deleted", call. = FALSE)
     m <- jsonlite::fromJSON(file.path(to, "MANIFEST.json"))
-    if (identical(m$status, "incomplete")) {
-      message("datadeposit: an earlier deposit in this folder did not finish; replacing it")
-      for (sub in c("data", "metadata", "codebook", "setup", "docs")) {
-        d <- file.path(to, sub)
-        if (dir.exists(d)) unlink(file.path(d, list.files(d)))
-      }
-      unlink(file.path(to, c("README.md", "datapackage.json")))
-    }
-    if (is.data.frame(m$files)) for (p in m$files$path) { f <- file.path(to, p); if (file.exists(f)) unlink(f) }
-    unlink(file.path(to, "MANIFEST.json"))
+    if (identical(m$status, "incomplete")) message("datadeposit: an earlier deposit in this folder did not finish; replacing it")
+    old <- setdiff(dd_list_files(to), kept)
+    file.remove(file.path(to, c(old, "MANIFEST.json")))
     for (sub in c("data", "metadata", "codebook", "setup", "docs")) {
       d <- file.path(to, sub)
       if (dir.exists(d) && !length(list.files(d, all.files = TRUE, no.. = TRUE))) unlink(d, recursive = TRUE)
@@ -305,8 +322,11 @@ dd_prepare <- function(to, replace, docs) {
   if (!dir.exists(file.path(to, "data")) || file.access(to, 2) != 0) {
     stop("cannot write to ", to, "; check that the folder exists and that you may write there", call. = FALSE)
   }
-  # mark the folder as an unfinished deposit until MANIFEST.json is written
-  dd_spit(file.path(to, "MANIFEST.json"), '{"datadeposit": "1.0", "status": "incomplete", "files": []}\n')
+  # mark the folder as an unfinished deposit until MANIFEST.json is written,
+  # and name the files in it that are not part of the deposit
+  dd_spit(file.path(to, "MANIFEST.json"),
+          paste0('{"datadeposit": "1.0", "status": "incomplete", "files": [], "kept": [',
+                 if (length(kept)) paste0('\n    {"path": ', vapply(kept, dd_js, ""), "}", collapse = ","), "]}\n"))
 }
 
 dd_write_templates <- function(root, ds) {
@@ -400,7 +420,7 @@ deposit_use <- function(path, name = NULL, haven = TRUE) {
   dd_check_finished(path)
   stems <- dd_stems(path)
   if (is.null(name)) {
-    if (length(stems) > 1) stop("this deposit holds several datasets (", paste(stems, collapse = " "), "); pick one with name =", call. = FALSE)
+    if (length(stems) > 1) stop("this deposit contains several datasets (", paste(stems, collapse = " "), "); pick one with name =", call. = FALSE)
     name <- stems[1]
   } else if (!name %in% stems) stop("dataset ", name, " is not in this deposit", call. = FALSE)
   op <- options(datadeposit.haven = haven)
@@ -551,6 +571,13 @@ deposit_apply <- function(data, source, name = NULL, types = FALSE, chars = TRUE
     }
   }
   if (length(drops)) t$columns <- t$columns[-drops]
+  new <- vapply(t$columns, `[[`, "", "name")
+  if (!is.null(V$new_name)) {
+    bad <- setdiff(trimws(V$new_name), "")
+    bad <- bad[!grepl("^[[:alpha:]_][[:alnum:]_]{0,31}$", bad)]
+    if (length(bad)) stop("new_name: ", bad[1], " is not a valid Stata variable name", call. = FALSE)
+  }
+  if (anyDuplicated(new)) stop("new_name: more than one variable would be named ", new[duplicated(new)][1], call. = FALSE)
   message("deposit_apply: ", nrow(V) - length(missing), " variables updated, ", if (is.null(L)) 0 else nrow(L),
           " value labels, ", if (chars && !is.null(C)) nrow(C) else 0, " characteristics")
   if (length(missing)) message("  in the table but not in the data: ", paste(missing, collapse = " "))

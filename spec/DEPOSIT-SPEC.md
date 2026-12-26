@@ -91,7 +91,7 @@ blocked by the size check, because they add at most one portable copy.
 | string | the text, quoted |
 | date (`%td`) | `YYYY-MM-DD` |
 | datetime (`%tc`, `%tC`) | `YYYY-MM-DD HH:MM:SS.sss`, no time zone |
-| system missing | empty field |
+| system missing | empty field; in a file with one column, a pair of quotation marks, because csv readers skip an empty line |
 | extended missing `.a` to `.z` | the token `.a` to `.z` |
 
 A leading zero may be dropped (`.3` and `0.3` are equal). Readers compare
@@ -211,13 +211,18 @@ When the data came from `datadeposit use`, the writer records the parent
 deposit (path, version, and the sha256 of its MANIFEST.json) under
 `derived_from`. `replace` overwrites a deposit only when the target is
 itself a deposit (it holds a MANIFEST.json written by datadeposit); it
-deletes the files that manifest lists and nothing else.
+deletes the files that manifest lists and nothing else. The other files in
+the folder stay, a writer does not list them in the README or the new
+manifest, and it stops before it deletes anything when the new deposit would
+write a file of the same name.
 
-A writer creates `MANIFEST.json` first, with `"status": "incomplete"` and
-an empty file list, and overwrites it with the real manifest as its last
+A writer creates `MANIFEST.json` first, with `"status": "incomplete"`,
+an empty file list, and a `kept` list that names the files in the folder that are
+not part of the deposit, and overwrites it with the real manifest as its last
 step. A reader that finds the incomplete marker reports that the deposit
 did not finish. `replace` on such a folder removes the files in the five
-deposit subfolders, `README.md`, and `datapackage.json`.
+deposit subfolders, `README.md`, and `datapackage.json`, except the files in
+the `kept` list. When the marker has no `kept` list, it leaves `docs/` as it is.
 
 ## 7. Parity contract
 

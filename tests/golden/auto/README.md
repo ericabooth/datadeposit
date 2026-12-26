@@ -62,7 +62,7 @@ df.attrs["column_names_to_labels"]   # variable labels
 | metadata/auto_summary.csv | 920 | statistics for each variable |
 | metadata/auto_valuelabels.csv | 69 | every value label |
 | metadata/auto_variables.csv | 966 | one row per variable: type, format, label, value label set |
-| setup/auto_setup.R | 13,458 | rebuilds the data in R |
+| setup/auto_setup.R | 13,526 | rebuilds the data in R |
 | setup/auto_setup.do | 9,621 | rebuilds the data in Stata |
 | setup/auto_setup.py | 9,744 | rebuilds the data in Python |
 | MANIFEST.json | | sizes and sha256 hashes of every file |

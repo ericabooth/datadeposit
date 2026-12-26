@@ -62,7 +62,7 @@ df.attrs["column_names_to_labels"]   # variable labels
 | metadata/nlsw88_summary.csv | 1,346 | statistics for each variable |
 | metadata/nlsw88_valuelabels.csv | 1,236 | every value label |
 | metadata/nlsw88_variables.csv | 1,412 | one row per variable: type, format, label, value label set |
-| setup/nlsw88_setup.R | 13,474 | rebuilds the data in R |
+| setup/nlsw88_setup.R | 13,542 | rebuilds the data in R |
 | setup/nlsw88_setup.do | 9,643 | rebuilds the data in Stata |
 | setup/nlsw88_setup.py | 9,756 | rebuilds the data in Python |
 | MANIFEST.json | | sizes and sha256 hashes of every file |

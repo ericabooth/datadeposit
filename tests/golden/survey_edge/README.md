@@ -62,7 +62,7 @@ df.attrs["column_names_to_labels"]   # variable labels
 | metadata/survey_edge_summary.csv | 1,043 | statistics for each variable |
 | metadata/survey_edge_valuelabels.csv | 486 | every value label |
 | metadata/survey_edge_variables.csv | 1,281 | one row per variable: type, format, label, value label set |
-| setup/survey_edge_setup.R | 13,514 | rebuilds the data in R |
+| setup/survey_edge_setup.R | 13,582 | rebuilds the data in R |
 | setup/survey_edge_setup.do | 9,698 | rebuilds the data in Stata |
 | setup/survey_edge_setup.py | 9,786 | rebuilds the data in Python |
 | MANIFEST.json | | sizes and sha256 hashes of every file |

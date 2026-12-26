@@ -199,7 +199,8 @@ beside the source file, because that folder is often a raw or cleaned data folde
 other scripts read.
 
 `replace` removes the earlier deposit's files before writing, so a rerun does not leave
-a stale copy beside a new one. It refuses to touch a folder that is not a deposit.
+a stale copy beside a new one. It refuses to touch a folder that is not a deposit, and
+it leaves in place any file that you put in the folder yourself.
 `onlarge(lean)` keeps the line working as the data grow, as the section on large files
 explains. The R and Python versions take the same options, written `replace = TRUE` and
 `on_large = "lean"`. A few names differ: `maxsize()` is `max_size_gb`, `allowlarge` is

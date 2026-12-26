@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.6  27dec2026}{...}
+{* *! version 0.1.7  27dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}
@@ -170,8 +170,10 @@ synonym.
 
 {phang}
 {opt replace} overwrites an earlier deposit. It refuses a folder that does not
-contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes only the
-files that manifest lists. It also stops, before it deletes anything, when a file in
+contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes the
+files that manifest lists. A file that you put in the folder yourself stays there and is
+not listed in the new manifest; if the new deposit would write a file of the same
+name, {cmd:datadeposit} stops before it deletes anything. It also stops, before it deletes anything, when a file in
 {cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would replace.
 {p_end}
 

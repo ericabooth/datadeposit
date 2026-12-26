@@ -468,7 +468,7 @@ def _read_delimited(path, stem, sn, notes):
         finally:
             os.remove(tf.name)
         if sn2.kind != "delimited":
-            raise ValueError("%s is compressed, and what it holds is not a delimited table: %s" % (base, sn2.why))
+            raise ValueError("%s is compressed, and its content is not a delimited table: %s" % (base, sn2.why))
         sn = sn2
         opener = lambda: io.TextIOWrapper(gzip.open(path, "rb"), encoding=sn.encoding, newline="")
     else:

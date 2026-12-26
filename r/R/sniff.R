@@ -39,9 +39,9 @@ dd_sniff <- function(path) {
   }
   if (dd_starts(head, charToRaw("$FL2")) || dd_starts(head, charToRaw("$FL3"))) return(dd_sniff_result("sav"))
   if (dd_starts(head, charToRaw("PAR1"))) return(dd_sniff_result("parquet"))
-  if (dd_starts(head, charToRaw("%PDF"))) return(dd_sniff_result("document", "the file is a PDF; add it with include = to ship it in docs/"))
+  if (dd_starts(head, charToRaw("%PDF"))) return(dd_sniff_result("document", "the file is a PDF; add it with include = to copy it into docs/"))
   if (dd_starts(head, c(0x89, 0x50, 0x4e, 0x47)) || dd_starts(head, c(0xff, 0xd8, 0xff)) || dd_starts(head, charToRaw("GIF8"))) {
-    return(dd_sniff_result("document", "the file is an image; add it with include = to ship it in docs/"))
+    return(dd_sniff_result("document", "the file is an image; add it with include = to copy it into docs/"))
   }
   if (dd_starts(head, c(0x1f, 0x8b))) return(dd_sniff_result(if (ext == "rds") "rds" else "gzip"))
   if (dd_starts(head, charToRaw("RDX2\n")) || dd_starts(head, charToRaw("RDX3\n")) ||
@@ -51,7 +51,7 @@ dd_sniff <- function(path) {
     enc <- "UTF-16"
     txt <- iconv(list(head), "UTF-16", "UTF-8")
   } else if (any(head == as.raw(0))) {
-    return(dd_sniff_result("binary", paste0("the file holds binary data, not text, though its name ends in ",
+    return(dd_sniff_result("binary", paste0("the file contains binary data, not text, though its name ends in ",
                                             if (nzchar(ext0)) ext0 else "nothing")))
   } else {
     if (dd_starts(head, c(0xef, 0xbb, 0xbf))) { head <- head[-(1:3)]; enc <- "UTF-8-BOM" }
@@ -66,10 +66,10 @@ dd_sniff <- function(path) {
     }
   }
   if (ext %in% DD_CODE_EXT) {
-    return(dd_sniff_result("code", paste0("the file is code or documentation (", ext0, "); add it with include = to ship it in docs/")))
+    return(dd_sniff_result("code", paste0("the file is code or documentation (", ext0, "); add it with include = to copy it into docs/")))
   }
   if (length(head) == 65536) txt <- sub("\n[^\n]*$", "\n", txt)
-  if (!nzchar(trimws(txt))) return(dd_sniff_result("empty", "the file holds only blank lines"))
+  if (!nzchar(trimws(txt))) return(dd_sniff_result("empty", "the file contains only blank lines"))
   recs <- function(d) {
     cnt <- tryCatch(utils::count.fields(textConnection(txt), sep = d, quote = "\"", comment.char = "",
                                         blank.lines.skip = TRUE), error = function(e) integer(0))
@@ -111,7 +111,7 @@ dd_read_delimited <- function(path, sn, notes) {
     on.exit(unlink(tf), add = TRUE)
     zc <- gzfile(path, "rb"); writeBin(readBin(zc, "raw", 65536), tf); close(zc)
     sn2 <- dd_sniff(tf)
-    if (sn2$kind != "delimited") stop(base, " is compressed, and what it holds is not a delimited table: ", sn2$why, call. = FALSE)
+    if (sn2$kind != "delimited") stop(base, " is compressed, and its content is not a delimited table: ", sn2$why, call. = FALSE)
     sn <- sn2
     con <- gzfile(path, encoding = sub("-BOM$", "", sn$encoding))
   } else {

@@ -67,9 +67,9 @@ def sniff(path):
     if head.startswith(b"PAR1"):
         return Sniff("parquet")
     if head.startswith(b"%PDF"):
-        return Sniff("document", "the file is a PDF; add it with include= to ship it in docs/")
+        return Sniff("document", "the file is a PDF; add it with include= to copy it into docs/")
     if head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff") or head.startswith(b"GIF8"):
-        return Sniff("document", "the file is an image; add it with include= to ship it in docs/")
+        return Sniff("document", "the file is an image; add it with include= to copy it into docs/")
     if head.startswith(b"\x1f\x8b"):
         if ext == ".rds":
             return Sniff("rds")
@@ -80,7 +80,7 @@ def sniff(path):
         enc = "utf-16"
         text = head.decode(enc, errors="ignore")
     elif b"\x00" in head:
-        return Sniff("binary", "the file holds binary data, not text, though its name ends in %s" % (ext or "nothing"))
+        return Sniff("binary", "the file contains binary data, not text, though its name ends in %s" % (ext or "nothing"))
     else:
         try:
             text = head.decode("utf-8-sig")
@@ -94,12 +94,12 @@ def sniff(path):
                 text = head.decode("latin-1")
                 enc = "latin-1"
     if ext in CODE_EXT:
-        return Sniff("code", "the file is code or documentation (%s); add it with include= to ship it in docs/" % os.path.splitext(path)[1])
+        return Sniff("code", "the file is code or documentation (%s); add it with include= to copy it into docs/" % os.path.splitext(path)[1])
     import csv
     import io
     body = text if len(head) < 65536 else text[:text.rfind("\n") + 1] or text
     if not body.strip():
-        return Sniff("empty", "the file holds only blank lines")
+        return Sniff("empty", "the file contains only blank lines")
 
     def records(d):
         try:

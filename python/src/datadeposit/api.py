@@ -8,6 +8,7 @@ is on_large=, nostats is stats=False, and so on).
 import glob
 import os
 import platform
+import re
 import runpy
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ import numpy as np
 from . import core, dta, sources
 from .core import meta_path
 
-PACKAGE_VERSION = "0.1.6"
+PACKAGE_VERSION = "0.1.7"
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 FORMATS = ("csv", "dta", "rds", "xlsx", "sav")
 
@@ -123,30 +124,42 @@ def _check_sources(to, replace, include, files):
                 raise DepositError("%s is inside %s, and replace=True would delete it; copy it somewhere else first" % (f, to))
 
 
-def _prepare(to, replace, include):
+def _kept_files(to):
+    """Files in a deposit folder that datadeposit did not write; replace leaves them alone."""
+    if not os.path.isdir(to) or not _is_deposit(to):
+        return []
+    man = core.read_manifest(to)
+    here = core.list_files(to)
+    if man.get("status") == "incomplete" and "kept" in man:
+        kept = {f["path"] for f in man["kept"]}
+        return [f for f in here if f in kept or not core.is_ours(f)]
+    if man.get("status") == "incomplete":
+        return [f for f in here if f.startswith("docs/") or not core.is_ours(f)]
+    own = {f["path"] for f in man.get("files", [])}
+    return [f for f in here if f not in own or not core.is_ours(f)]
+
+
+def _check_kept(to, kept, stems, include):
+    """Stop, before anything is deleted, when the new deposit would write over a kept file."""
+    new = {f.lower() for f in core.planned_files(stems)} | {"docs/" + os.path.basename(f).lower() for f in include}
+    for f in kept:
+        if f.lower() in new:
+            raise DepositError("%s in %s was not written by datadeposit, and the new deposit would replace it; "
+                               "move or rename it first" % (f, to))
+
+
+def _prepare(to, replace, include, kept=()):
     if os.path.isdir(to) and os.listdir(to):
         if not replace:
             raise DepositError("folder %s already exists; pass replace=True to overwrite an earlier deposit" % to)
         if not _is_deposit(to):
             raise DepositError("%s is not a datadeposit folder (no MANIFEST.json written by datadeposit); "
                                "replace only overwrites earlier deposits, so nothing was deleted" % to)
-        man = core.read_manifest(to)
-        if man.get("status") == "incomplete":
-            # an unfinished deposit lists no files: remove what datadeposit writes
+        if core.read_manifest(to).get("status") == "incomplete":
             print("datadeposit: an earlier deposit in this folder did not finish; replacing it")
-            for sub in ("data", "metadata", "codebook", "setup", "docs"):
-                d = os.path.join(to, sub)
-                if os.path.isdir(d):
-                    for f in os.listdir(d):
-                        if os.path.isfile(os.path.join(d, f)):
-                            os.remove(os.path.join(d, f))
-            for f in ("README.md", "datapackage.json"):
-                if os.path.isfile(os.path.join(to, f)):
-                    os.remove(os.path.join(to, f))
-        for f in man.get("files", []):
-            p = os.path.join(to, f["path"])
-            if os.path.isfile(p):
-                os.remove(p)
+        for f in core.list_files(to):
+            if f not in kept:
+                os.remove(os.path.join(to, f))
         os.remove(os.path.join(to, "MANIFEST.json"))
         for sub in ("data", "metadata", "codebook", "setup", "docs"):
             d = os.path.join(to, sub)
@@ -154,8 +167,11 @@ def _prepare(to, replace, include):
                 os.rmdir(d)
     for sub in ("data", "metadata", "codebook", "setup") + (("docs",) if include else ()):
         os.makedirs(os.path.join(to, sub), exist_ok=True)
-    # mark the folder as an unfinished deposit until MANIFEST.json is written
-    core.spit(os.path.join(to, "MANIFEST.json"), '{"datadeposit": "1.0", "status": "incomplete", "files": []}\n')
+    # mark the folder as an unfinished deposit until MANIFEST.json is written,
+    # and name the files in it that are not part of the deposit
+    core.spit(os.path.join(to, "MANIFEST.json"),
+              '{"datadeposit": "1.0", "status": "incomplete", "files": [], "kept": [%s]}\n'
+              % ",".join('\n    {"path": %s}' % core.js(f) for f in kept))
 
 
 def _write_templates(root, ds):
@@ -352,16 +368,19 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
             items[0] = (pp[3], items[0][1])
         if not version_given and pp[1].isdigit():
             version = str(int(pp[1]) + 1)
-    seen, renamed = {}, []
+    # names that differ only in case are one file on macOS and Windows
+    seen, renamed = set(), []
+    every = {stem.lower() for stem, _ in items}
     for k, (stem, src) in enumerate(items):
-        if stem in seen:
-            seen[stem] += 1
-            new = "%s_%d" % (stem, seen[stem])
+        if stem.lower() in seen:
+            n = 2
+            while ("%s_%d" % (stem, n)).lower() in seen | every:
+                n += 1
+            new = "%s_%d" % (stem, n)
             renamed.append("%s would also be named %s; it is named %s in the deposit" % (
                 os.path.basename(src) if isinstance(src, str) else stem, stem, new))
             items[k] = (new, src)
-        else:
-            seen[stem] = 1
+        seen.add(items[k][0].lower())
     stems = [s for s, _ in items]
     if to is None:
         if len(items) > 1:
@@ -457,8 +476,10 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     if os.path.exists(to) and not os.path.isdir(to):
         raise DepositError("%s is a file, not a folder; choose another place for the deposit" % to)
     _check_sources(to, replace, include, [p for _, p in items] if from_files else [])
+    kept = _kept_files(to) if replace else []
+    _check_kept(to, kept, stems, include)
     try:
-        _prepare(to, replace, include)
+        _prepare(to, replace, include, kept)
     except OSError as e:
         raise DepositError("cannot write to %s (%s); check that the folder exists and that you may write there"
                            % (to, e.strerror or e))
@@ -478,7 +499,7 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     info = dict(title=title, description=description, authors=authors, license=license, version=version,
                 changes=changes, derived=derived, profile=profile, formats=fmts, package_version=PACKAGE_VERSION,
                 software="Python " + platform.python_version(), engine="python", max_gb=max_size_gb,
-                largest=largest, size_override=size_override)
+                largest=largest, size_override=size_override, kept=kept)
     core.write_datapackage(to, stems, info)
     core.write_readme(to, stems, info)
     mhash = core.write_manifest(to, stems, info, engines, hash)
@@ -535,10 +556,10 @@ def deposit_use(path, name=None, categoricals=False, _quiet=False):
     stems = _stems(path)
     if name is None:
         if len(stems) > 1:
-            raise DepositError("this deposit holds several datasets (%s); pick one with name=" % " ".join(stems))
+            raise DepositError("this deposit contains several datasets (%s); pick one with name=" % " ".join(stems))
         name = stems[0]
     elif name not in stems:
-        raise DepositError("dataset %s is not in this deposit (it holds: %s)" % (name, " ".join(stems)))
+        raise DepositError("dataset %s is not in this deposit (it contains: %s)" % (name, " ".join(stems)))
     setup = os.path.join(path, "setup", name + "_setup.py")
     saved = sys.stderr
     try:
@@ -676,6 +697,13 @@ def deposit_apply(df, source, name=None, types=False, chars=True):
                 c = bysn[r["variable"]]
                 c.chars = [(n, x) for n, x in c.chars if n != r["char"]] + [(r["char"], r["text"])]
     t.columns = [c for c in t.columns if c not in drops]
+    for nn in renames.values():
+        if not re.match(r"^[^\W\d]\w{0,31}$", nn):
+            raise DepositError("new_name: %s is not a valid Stata variable name" % nn)
+    final = [renames.get(c.name, c.name) for c in t.columns]
+    for nn in final:
+        if final.count(nn) > 1:
+            raise DepositError("new_name: more than one variable would be named %s" % nn)
     for c in t.columns:
         if c.name in renames:
             c.name = c.stata_name = renames[c.name]

@@ -268,6 +268,8 @@ dd_write_data_csv <- function(path, tab, chunk = 100000L) {
   cols <- lapply(tab$columns, function(c) {
     if (dd_kind(c$stata_type, c$format) == "string") dd_qt(enc2utf8(c$values)) else dd_num_strings(c)
   })
+  # csv readers skip an empty line, so a missing number in a one-column file is a pair of quotes
+  if (length(cols) == 1L) cols[[1]][!nzchar(cols[[1]])] <- "\"\""
   hdr <- vapply(tab$columns, function(c) {
     n <- c$name
     if (grepl('[,"\r\n]', n) || n != trimws(n)) dd_qt(n) else n
@@ -519,6 +521,23 @@ dd_what <- function(f) {
   ""
 }
 
+# is this the relative name of a file that a deposit can contain?
+dd_is_ours <- function(f) {
+  f %in% c("README.md", "datapackage.json") ||
+    (grepl("^(codebook|data|docs|metadata|setup)/[^/]+$", f) && !f %in% paste0(c("codebook", "data", "docs", "metadata", "setup"), "/..") &&
+       nzchar(dd_what(f)))
+}
+
+# every file that a deposit of these datasets may write, apart from docs/
+dd_planned_files <- function(stems) {
+  c("README.md", "datapackage.json",
+    unlist(lapply(stems, function(s) c(
+      paste0("data/", s, ".", c("csv", "dta", "rds", "xlsx", "sav")),
+      paste0("metadata/", s, "_", c("variables", "valuelabels", "chars", "dataset", "summary", "frequencies"), ".csv"),
+      paste0("codebook/", s, "_", c("codebook.md", "codebook.xlsx", "ddi.xml")),
+      paste0("setup/", s, "_setup.", c("do", "R", "py"))))))
+}
+
 dd_list_files <- function(root) {
   out <- list.files(root, all.files = FALSE)
   out <- out[!dir.exists(file.path(root, out))]
@@ -578,7 +597,7 @@ dd_write_readme <- function(root, stems, info) {
                                               "the csv at `data/<dataset>.csv`.\n\n")
   out <- paste0(out, "## Files\n\n| File | Bytes | What it is |\n|---|---|---|\n")
   for (f in dd_list_files(root)) {
-    if (f %in% c("README.md", "MANIFEST.json")) next
+    if (f %in% c("README.md", "MANIFEST.json", info$kept)) next
     out <- paste0(out, "| ", f, " | ", format(file.size(file.path(root, f)), big.mark = ",", scientific = FALSE),
                   " | ", dd_what(f), " |\n")
   }
@@ -600,7 +619,7 @@ dd_sha256 <- function(path) {
 }
 
 dd_write_manifest <- function(root, stems, info, engines, hash = TRUE) {
-  files <- dd_list_files(root)
+  files <- setdiff(dd_list_files(root), info$kept)
   out <- "{\n  \"datadeposit\": \"1.0\",\n"
   out <- paste0(out, '  "package": ', dd_js(paste("datadeposit", info$package_version)), ",\n")
   out <- paste0(out, '  "software": ', dd_js(info$software), ",\n  \"created\": ", dd_js(dd_now()), ",\n")

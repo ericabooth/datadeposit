@@ -321,3 +321,20 @@ def test_replace_never_deletes_a_source_file(tmp_path):
         datadeposit(str(inside), to=str(d), rscript="none", replace=True)
     assert (d / "MANIFEST.json").read_bytes() == manifest and (d / "docs" / "q.txt").exists() and inside.exists()
     datadeposit(SURVEY, to=str(d), rscript="none", include=str(q), replace=True)
+
+
+def test_replace_keeps_the_users_files_and_one_column_keeps_its_rows(tmp_path):
+    d = tmp_path / "dep"
+    df = pd.DataFrame({"x": [1.5, None, 3.0]})
+    datadeposit(df, to=str(d), name="x", rscript="none")
+    mine = [d / "docs" / "note.txt", d / "data" / "mine.csv"]
+    mine[0].parent.mkdir(exist_ok=True)
+    for p in mine:
+        p.write_text("mine")
+    for _ in range(3):
+        datadeposit(df, to=str(d), name="x", rscript="none", replace=True)
+    assert all(p.read_text() == "mine" for p in mine)
+    with pytest.raises(DepositError):
+        datadeposit(df, to=str(d), name="mine", rscript="none", replace=True)
+    assert all(p.read_text() == "mine" for p in mine)
+    assert (d / "data" / "x.csv").read_text() == 'x\n1.5\n""\n3\n'

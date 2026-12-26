@@ -11,7 +11,7 @@
   "size_check": {"max_gb": 5, "largest_file_gb": 0, "override": "none"},
   "datasets": ["survey_edge"],
   "files": [
-    {"path": "README.md", "bytes": 3180, "sha256": "92c7c732ecdafdfec558a441192bb9eb4709f34a5d2b17ee5750a6eb687c722f", "engine": "stata"},
+    {"path": "README.md", "bytes": 3180, "sha256": "cb8327d4973f359c52c38e9a7e14226a61c9dc72e8b0a806f6c17558d3606d33", "engine": "stata"},
     {"path": "codebook/survey_edge_codebook.md", "bytes": 72194, "sha256": "cffde09ce033ef804cd1df658d126c1bf95f6dc07826d044cc17ef047a89df11", "engine": "stata"},
     {"path": "codebook/survey_edge_codebook.xlsx", "bytes": 9362, "sha256": "6b9a07455fc36f4ae3c9fc60f6e88a69de5a067f6cdb464c8df21cc47ff8e650", "engine": "stata"},
     {"path": "codebook/survey_edge_ddi.xml", "bytes": 76866, "sha256": "b73e7e6d5e6f1a3e7d5d38b22713e4fd8daa2ac21bb458251c4f5b4b4e7d28f0", "engine": "stata"},
@@ -25,7 +25,7 @@
     {"path": "metadata/survey_edge_summary.csv", "bytes": 1043, "sha256": "bba519261ca34e7e2a7e83e8a9e1715e9eb8671de1db5c11ddb6d9dd73495bab", "engine": "stata"},
     {"path": "metadata/survey_edge_valuelabels.csv", "bytes": 486, "sha256": "c444aa9f85a1773a80879c47c60f0df1973a89e9c63b547317e6bf3277661bbc", "engine": "stata"},
     {"path": "metadata/survey_edge_variables.csv", "bytes": 1281, "sha256": "265e98addc4b71a8f37d0ef8129912693e506de8560770f33a2f04ec0d8f08f3", "engine": "stata"},
-    {"path": "setup/survey_edge_setup.R", "bytes": 13514, "sha256": "88382a1b1b50f3a760f2347ac3c6b8418024dd65e32b5a97a1ee6ee63146513f", "engine": "stata"},
+    {"path": "setup/survey_edge_setup.R", "bytes": 13582, "sha256": "29c553ba2f9d925b467ed6ef5fa19e5e6d7c9864c5408fceb827e7338a87edf9", "engine": "stata"},
     {"path": "setup/survey_edge_setup.do", "bytes": 9698, "sha256": "f5f14aa7350728b7c4beec59363eed51b124898224f80152406def660e206233", "engine": "stata"},
     {"path": "setup/survey_edge_setup.py", "bytes": 9786, "sha256": "0505a0496b6cc401d936ba2561e47105bfcdec5b0f807cc6d75a56361e3ff50b", "engine": "stata"}
   ]

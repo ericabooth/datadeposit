@@ -354,6 +354,8 @@ def write_data_csv(path, t, chunk=100000):
             cols.append(np.array([qt(s) for s in c.values], dtype=object))
         else:
             cols.append(_num_strings(c))
+    if len(cols) == 1:   # csv readers skip an empty line, so a missing number is a pair of quotes
+        cols = [[s if s != "" else '""' for s in cols[0]]]
     with open(path, "w", encoding="utf-8", newline="") as fh:
         fh.write(",".join(_header_field(c.name) for c in t.columns) + "\n")
         for start in range(0, t.nobs, chunk):
@@ -618,6 +620,24 @@ def what(f):
     return ""
 
 
+def is_ours(f):
+    """Is this the relative name of a file that a deposit can contain?"""
+    return ".." not in f.split("/") and (f in ("README.md", "datapackage.json") or (
+        f.split("/")[0] in ("codebook", "data", "docs", "metadata", "setup") and f.count("/") == 1 and what(f) != ""))
+
+
+def planned_files(stems):
+    """Every file that a deposit of these datasets may write, apart from docs/."""
+    out = ["README.md", "datapackage.json"]
+    for s in stems:
+        out += ["data/%s.%s" % (s, f) for f in ("csv", "dta", "rds", "xlsx", "sav")]
+        out += ["metadata/%s_%s.csv" % (s, f) for f in ("variables", "valuelabels", "chars", "dataset",
+                                                        "summary", "frequencies")]
+        out += ["codebook/%s_%s" % (s, f) for f in ("codebook.md", "codebook.xlsx", "ddi.xml")]
+        out += ["setup/%s_setup.%s" % (s, f) for f in ("do", "R", "py")]
+    return out
+
+
 def list_files(root):
     out = [f for f in os.listdir(root) if os.path.isfile(os.path.join(root, f))]
     for sub in ("codebook", "data", "docs", "metadata", "setup"):
@@ -679,7 +699,7 @@ def write_readme(root, stems, info):
                 "the csv at `data/<dataset>.csv`.\n\n")
     out += "## Files\n\n| File | Bytes | What it is |\n|---|---|---|\n"
     for f in list_files(root):
-        if f in ("README.md", "MANIFEST.json"):
+        if f in ("README.md", "MANIFEST.json") or f in info.get("kept", ()):
             continue
         out += "| %s | %s | %s |\n" % (f, "{:,}".format(os.path.getsize(os.path.join(root, f))), what(f))
     out += "| MANIFEST.json | | sizes and sha256 hashes of every file |\n"
@@ -702,7 +722,7 @@ def sha256(path):
 
 
 def write_manifest(root, stems, info, engines, do_hash=True):
-    files = list_files(root)
+    files = [f for f in list_files(root) if f not in info.get("kept", ())]
     out = "{\n"
     out += '  "datadeposit": "1.0",\n'
     out += '  "package": %s,\n' % js("datadeposit " + info["package_version"])

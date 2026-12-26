@@ -246,3 +246,16 @@ test_that("replace never deletes a source file", {
   expect_true(file.exists(file.path(d, "data", "auto.dta")))
   dep(fixture("auto.dta"), to = d, include = q, replace = TRUE)
 })
+
+test_that("replace keeps the user's files and a one-column csv keeps its rows", {
+  d <- file.path(tempdir(), "r_keep"); unlink(d, recursive = TRUE)
+  x <- data.frame(x = c(1.5, NA, 3))
+  dep(x, to = d, name = "x")
+  dir.create(file.path(d, "docs"), showWarnings = FALSE)
+  mine <- file.path(d, c("docs/note.txt", "data/mine.csv"))
+  for (p in mine) writeLines("mine", p)
+  for (i in 1:3) dep(x, to = d, name = "x", replace = TRUE)
+  expect_error(dep(x, to = d, name = "mine", replace = TRUE))
+  for (p in mine) expect_identical(readLines(p), "mine")
+  expect_equal(as.numeric(suppressMessages(deposit_use(d))$x), x$x)
+})

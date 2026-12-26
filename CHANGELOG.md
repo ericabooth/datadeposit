@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.7 (2026-12-27)
+
+- `replace` leaves in place the files that you added to a deposit folder, and stops
+  before it deletes anything when the new deposit would write a file of the same name, in all three languages.
+- `include()` accepts file names that contain spaces.
+- A one-column csv keeps the rows with a missing value in R and Python too.
+- Datasets whose names differ only in upper and lower case get distinct names in R and
+  Python too, and `deposit_apply()` checks each `new_name`.
+
 ## 0.1.6 (2026-12-27)
 
 These changes are in the Stata command.

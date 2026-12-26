@@ -50,7 +50,8 @@ cover the other languages.}
 
 \item{nodata}{metadata, codebook, and setup scripts only.}
 
-\item{replace}{overwrite an earlier deposit in \code{to}.}
+\item{replace}{overwrite an earlier deposit in \code{to}. Files in that folder that
+\code{datadeposit()} did not write stay there.}
 
 \item{max_size_gb, allow_large, on_large}{the size check: stop when any data file
 would exceed \code{max_size_gb} unless \code{allow_large = TRUE}, or switch to
