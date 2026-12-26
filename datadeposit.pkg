@@ -1,20 +1,15 @@
 v 3
-d datadeposit: prepare data and documentation for colleagues the way a data archive would
+d datadeposit: prepare data, a codebook, and setup files as an archive-style deposit
 d
-d datadeposit is for teams that work in Stata, R, and Python at once. It writes
-d the kind of folder that archives such as ICPSR and Harvard Dataverse
-d distribute: the data as csv plus Stata and R copies, a codebook (Markdown,
-d Excel, DDI Codebook 2.5, Frictionless datapackage.json), and setup scripts
-d that rebuild the labelled data from the csv in Stata, R, and Python.
-d Variable labels, value labels, extended missing codes, notes, label
-d languages, and survey question text stored in characteristics are all
-d kept. It reads Stata, delimited text, Excel, and SPSS files by
-d content, and a size check stops deposits with files over 5 GB unless you
-d choose lean (native file plus csv), nodata, or allowlarge.
-d
-d The same command exists in R and Python; all three write the same folder.
-d
-d Start with: help datadeposit
+d datadeposit writes a folder like those that data archives such as ICPSR
+d and Harvard Dataverse distribute: the data as csv with a Stata copy (and
+d an R copy if R is installed); a codebook in Markdown, Excel, DDI
+d Codebook 2.5, and Frictionless datapackage.json; and setup scripts that
+d rebuild the labeled data from the csv in Stata, R, and Python. The
+d deposit includes variable and value labels, extended missing codes,
+d notes, label languages, and characteristics, and a round-trip check
+d compares the rebuilt data with the original. Subcommands load a deposit,
+d verify one, write a codebook only, and apply edited metadata.
 d
 d Requires: Stata version 16
 d
