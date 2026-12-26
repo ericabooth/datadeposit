@@ -1599,7 +1599,48 @@ real scalar _ddp_inside(string scalar file, string scalar root)
     d = _ddp_dirname(_ddp_abspath(file))
     out = fileexists(d + "/" + m) | fileexists(d + "/../" + m)
     unlink(root + "/" + m)
+    if (!out & st_local("replace") != "") out = _ddp_islink(_ddp_abspath(file), root)
     return(out)
+}
+
+// 1 when file is a link to one of the files in the earlier deposit in root.  A
+// deposit file with the same bytes is written again as a separate file; if the
+// name file is then gone, it was a link to that deposit file.
+real scalar _ddp_islink(string scalar file, string scalar root)
+{
+    string rowvector here
+    string scalar s, f
+    real scalar i, fh, gone
+    if (!fileexists(root + "/MANIFEST.json")) return(0)
+    if (!_ddp_is_deposit(root + "/MANIFEST.json")) return(0)
+    here = _ddp_split(_ddp_listfiles(root), char(10))
+    for (i = 1; i <= cols(here); i++) {
+        if (here[i] == "") continue
+        f = root + "/" + here[i]
+        s = _ddp_bytes(f, _ddp_filesize(file))
+        if (s == "") continue
+        if (s != _ddp_bytes(file, strlen(s))) continue
+        if (_unlink(f)) continue
+        gone = !fileexists(file)
+        fh = fopen(f, "w")
+        fwrite(fh, s)
+        fclose(fh)
+        if (gone) return(1)
+    }
+    return(0)
+}
+
+// all bytes of a file; "" if its size is not want, or is over 1 GB
+string scalar _ddp_bytes(string scalar f, real scalar want)
+{
+    real scalar fh
+    string scalar s
+    if (want <= 0 | want > 1e9 | _ddp_filesize(f) != want) return("")
+    fh = _fopen(f, "r")
+    if (fh < 0) return("")
+    s = fread(fh, want)
+    fclose(fh)
+    return(s)
 }
 
 // remove the temporary folder of the round-trip check
@@ -1620,9 +1661,13 @@ string scalar _ddp_tilde(string scalar p, string scalar home)
     return(home + substr(p, 2, .))
 }
 
-// stop when a path contains a dollar sign that Stata would expand
+// stop when a path contains a backtick or a dollar sign that Stata would expand
 void _ddp_no_dollar(string scalar mac, string scalar what)
 {
+    if (strpos(subinstr(st_local(mac), char(96) + char(34), ""), char(96))) {
+        errprintf("%s may not contain a backtick\n", what)
+        exit(198)
+    }
     if (!regexm(st_local(mac), "[" + char(36) + "]([A-Za-z_]|" + char(123) + ")")) return
     errprintf("%s may not contain a dollar sign followed by a letter\n", what)
     exit(198)
@@ -2912,7 +2957,7 @@ void _ddp_kept(string scalar root)
 // stop, before anything is deleted, when the new deposit would write over a kept file
 void _ddp_check_kept(string scalar root)
 {
-    string rowvector plan, stems, inc
+    string rowvector plan, stems, inc, own, here
     string scalar f
     real scalar i, j
     _ddp_kept(root)
@@ -2928,11 +2973,24 @@ void _ddp_check_kept(string scalar root)
     for (j = 1; j <= cols(inc); j++) if (inc[j] != "") plan = plan, "docs/" + inc[j]
     for (i = 1; i <= strtoreal(st_local("kept_n")); i++) {
         f = st_local("kept_" + strofreal(i))
-        if (anyof(plan, strlower(f))) {
+        if (anyof(ustrlower(plan), ustrlower(f))) {
             errprintf("%s in %s was not written by datadeposit, and the new deposit would replace it;\n", f, root)
             errprintf("  move or rename it first\n")
             exit(602)
         }
+    }
+    // a file that is in the way under another spelling (an accented letter),
+    // or that the list of files leaves out (a name that begins with a period)
+    if (!fileexists(root + "/MANIFEST.json")) return
+    if (!_ddp_is_deposit(root + "/MANIFEST.json")) return
+    own = J(1, 0, "")
+    here = _ddp_split(_ddp_listfiles(root), char(10))
+    for (i = 1; i <= cols(here); i++) own = own, ustrlower(here[i])
+    for (i = 1; i <= cols(plan); i++) {
+        if (anyof(own, ustrlower(plan[i])) | !fileexists(root + "/" + plan[i])) continue
+        errprintf("%s in %s was not written by datadeposit, and the new deposit would replace it;\n", plan[i], root)
+        errprintf("  move or rename it first\n")
+        exit(602)
     }
 }
 

@@ -297,8 +297,13 @@ dd_kept_files <- function(to) {
 
 # stop, before anything is deleted, when the new deposit would write over a kept file
 dd_check_kept <- function(to, kept, stems, include) {
-  new <- tolower(c(dd_planned_files(stems), if (length(include)) paste0("docs/", basename(include))))
-  hit <- kept[tolower(kept) %in% new]
+  plan <- c(dd_planned_files(stems), if (length(include)) paste0("docs/", basename(include)))
+  hit <- kept[tolower(kept) %in% tolower(plan)]
+  # also a file that is in the way under another spelling (an accented letter),
+  # or that dd_list_files() leaves out (a name that begins with a period)
+  if (!length(hit) && dir.exists(to) && dd_is_deposit(to)) {
+    hit <- plan[!tolower(plan) %in% tolower(dd_list_files(to)) & file.exists(file.path(to, plan))]
+  }
   if (length(hit)) stop(hit[1], " in ", to, " was not written by datadeposit, and the new deposit would replace it; ",
                         "move or rename it first", call. = FALSE)
 }

@@ -149,11 +149,20 @@ def _kept_files(to):
 
 def _check_kept(to, kept, stems, include):
     """Stop, before anything is deleted, when the new deposit would write over a kept file."""
-    new = {f.lower() for f in core.planned_files(stems)} | {"docs/" + os.path.basename(f).lower() for f in include}
+    plan = core.planned_files(stems) + ["docs/" + os.path.basename(f) for f in include]
+    new = {f.lower() for f in plan}
     for f in kept:
         if f.lower() in new:
             raise DepositError("%s in %s was not written by datadeposit, and the new deposit would replace it; "
                                "move or rename it first" % (f, to))
+    # a file that is in the way under another spelling (an accented letter), or
+    # that list_files() leaves out (a name that begins with a period)
+    if os.path.isdir(to) and _is_deposit(to):
+        here = {f.lower() for f in core.list_files(to)}
+        for f in plan:
+            if f.lower() not in here and os.path.lexists(os.path.join(to, f)):
+                raise DepositError("%s in %s was not written by datadeposit, and the new deposit would replace it; "
+                                   "move or rename it first" % (f, to))
 
 
 def _prepare(to, replace, include, kept=()):
@@ -317,6 +326,10 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
         authors = "; ".join(authors)
     if isinstance(include, str):
         include = [include]
+    # a leading ~ is the home folder
+    to = None if to is None else os.path.expanduser(to)
+    folder = None if folder is None else os.path.expanduser(folder)
+    include = [os.path.expanduser(f) for f in include]
     version_given = version is not None
     version = "1" if version is None else str(version)
 
@@ -350,7 +363,7 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     if files is not None or isinstance(data, (str, os.PathLike, list, tuple)):
         paths = files if files is not None else ([data] if isinstance(data, (str, os.PathLike)) else list(data))
         for p in paths:
-            p = os.fspath(p)
+            p = os.path.expanduser(os.fspath(p))
             if not os.path.exists(p) and os.path.exists(p + ".dta"):
                 p += ".dta"
             if not os.path.exists(p):
