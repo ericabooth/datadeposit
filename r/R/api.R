@@ -303,6 +303,11 @@ dd_check_kept <- function(to, kept, stems, include) {
   # or that dd_list_files() leaves out (a name that begins with a period)
   if (!length(hit) && dir.exists(to) && dd_is_deposit(to)) {
     hit <- plan[!tolower(plan) %in% tolower(dd_list_files(to)) & file.exists(file.path(to, plan))]
+    # the same file from an earlier run of this call may be written again
+    src <- as.character(include)[match(hit, paste0("docs/", basename(as.character(include))))]
+    same <- vapply(seq_along(hit), function(i) !is.na(src[i]) &&
+                     identical(unname(tools::md5sum(file.path(to, hit[i]))), unname(tools::md5sum(src[i]))), logical(1))
+    hit <- hit[!same]
   }
   if (length(hit)) stop(hit[1], " in ", to, " was not written by datadeposit, and the new deposit would replace it; ",
                         "move or rename it first", call. = FALSE)

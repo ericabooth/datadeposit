@@ -5,6 +5,7 @@ options spelled in Python style (Stata maxsize() is max_size_gb=, onlarge()
 is on_large=, nostats is stats=False, and so on).
 """
 
+import filecmp
 import glob
 import os
 import platform
@@ -159,8 +160,12 @@ def _check_kept(to, kept, stems, include):
     # that list_files() leaves out (a name that begins with a period)
     if os.path.isdir(to) and _is_deposit(to):
         here = {f.lower() for f in core.list_files(to)}
+        source = {"docs/" + os.path.basename(f): f for f in include}
         for f in plan:
             if f.lower() not in here and os.path.lexists(os.path.join(to, f)):
+                # the same file from an earlier run of this call may be written again
+                if f in source and os.path.isfile(os.path.join(to, f)) and filecmp.cmp(os.path.join(to, f), source[f], shallow=False):
+                    continue
                 raise DepositError("%s in %s was not written by datadeposit, and the new deposit would replace it; "
                                    "move or rename it first" % (f, to))
 

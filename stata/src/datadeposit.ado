@@ -401,6 +401,7 @@ program define _ddp_create, rclass
     * ---- check the files to read before an earlier deposit is cleared --------
     local incnames
     local incfiles
+    local ninc 0
     local inclist
     foreach f of local include {
         mata: st_local("f", _ddp_tilde(st_local("f"), st_local("home")))
@@ -413,6 +414,8 @@ program define _ddp_create, rclass
         }
         local incnames `"`incnames' `"`fb'"'"'
         local incfiles `"`incfiles'|`fb'"'
+        local ++ninc
+        local incsrc_`ninc' `"`f'"'
         mata: st_local("inside", strofreal(_ddp_inside(st_local("f"), st_local("to"))))
         if `inside' & "`replace'" != "" {
             di as err `"include(): `f' is inside `to', which replace clears first; copy it elsewhere"'
@@ -1378,6 +1381,9 @@ program define _ddp_apply, rclass
                 di as err `"`src' has no sheet named variables"'
                 exit 198
             }
+            * a table without rows comes back as one empty row
+            local key = cond("`tab'" == "valuelabels", "set", "variable")
+            frame `fr': capture quietly drop if `key' == ""
         }
     }
     else {
@@ -1522,7 +1528,10 @@ program define _ddp_apply_core, rclass
             mata: st_local("cut", strofreal(strpos(st_local("txt"), "[cut for Excel; full text in") > 0))
             if `cut' continue
             * notes added since the deposit stay: the number of notes never falls
-            if "`cn'" == "note0" & real("`: char `cv'[note0]'") > real("`txt'") & !missing(real("`: char `cv'[note0]'")) continue
+            if "`cn'" == "note0" {
+                mata: st_local("cut", strofreal(strtoreal(st_global(st_local("cv") + "[note0]")) > strtoreal(st_local("txt")) & strtoreal(st_global(st_local("cv") + "[note0]")) < .))
+                if `cut' continue
+            }
             mata: st_global(st_local("cv") + "[" + st_local("cn") + "]", st_local("txt"))
             local ++nchars
         }
@@ -1643,6 +1652,15 @@ string scalar _ddp_bytes(string scalar f, real scalar want)
     s = fread(fh, want)
     fclose(fh)
     return(s)
+}
+
+// 1 when two files have the same bytes
+real scalar _ddp_samebytes(string scalar a, string scalar b)
+{
+    real scalar n
+    n = _ddp_filesize(b)
+    if (_ddp_filesize(a) != n) return(0)
+    return(n == 0 | (n <= 1e9 & _ddp_bytes(a, n) == _ddp_bytes(b, n)))
 }
 
 // remove the temporary folder of the round-trip check
@@ -2990,6 +3008,9 @@ void _ddp_check_kept(string scalar root)
     for (i = 1; i <= cols(here); i++) own = own, ustrlower(here[i])
     for (i = 1; i <= cols(plan); i++) {
         if (anyof(own, ustrlower(plan[i])) | !fileexists(root + "/" + plan[i])) continue
+        // the same file from an earlier run of this call may be written again
+        j = i - cols(plan) + strtoreal(st_local("ninc"))
+        if (j > 0) if (_ddp_samebytes(root + "/" + plan[i], st_local("incsrc_" + strofreal(j)))) continue
         errprintf("%s in %s was not written by datadeposit, and the new deposit would replace it;\n", plan[i], root)
         errprintf("  move or rename it first\n")
         exit(602)
