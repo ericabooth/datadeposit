@@ -234,6 +234,7 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 | A gzipped text table (`.csv.gz`) | read as a table (in Stata on Windows, unzip it first) |
 | A Stata, Excel, or SPSS file with the wrong extension | recognized and read as what it is |
 | A column of ZIP codes or IDs that start with 0 | kept as text, so `01234` stays `01234` |
+| A column of whole numbers beyond 2^53 (9,007,199,254,740,992), such as 19-digit IDs | kept as text with every digit, and a note names the column |
 | `NA`, `N/A`, `NaN`, `null`, or `.` in a numeric column | read as missing, with a note |
 | Repeated or unusable column names | renamed (`id`, `id_2`); the original name stays in the csv and the codebook |
 | Binary data named `.txt`, prose notes, an empty file, a table with ragged rows | refused, with the reason and the row at fault |
@@ -242,14 +243,11 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 In folder mode the command looks only at `.dta` files unless you give a `pattern`. With
 `pattern("*")` it deposits every table it finds, lists each file it skipped with the
 reason, and gives two files with the same stem (`a.csv` and `a.csv.gz`) distinct names.
-Python stops at an `.rds` file and R stops at a Parquet file, so choose a narrower
-pattern for a folder that holds one.
+Python and Stata skip an `.rds` file, and R and Stata skip a Parquet file.
 
 Values that Stata cannot store are converted, and a note says so: infinite numbers become
 missing, times with a time zone are converted to UTC, and whole numbers too long for a
-double become text when they come from an R or Python data frame. In a text file, an ID
-column with more than 15 digits is read as numbers and can lose its last digits, so load
-that file yourself with the ID as text and deposit the data.
+double become text.
 
 ## Large files
 
@@ -373,7 +371,7 @@ instructions for adding the rest.
   after running the Stata tests on Stata 16 and on the current release. A GitHub Actions
   workflow that repeats the R and Python checks on Linux, macOS, and Windows is in
   `tools/ci/tests.yml`, ready to copy into `.github/workflows/`; it has not been run yet.
-- **A torture suite.** `tests/torture/` runs 29 awkward inputs through all three languages:
+- **A torture suite.** `tests/torture/` runs 30 awkward inputs through all three languages:
   mislabeled files, odd encodings, ragged rows, binary data named `.txt`, and a folder
   path with an apostrophe and accents. The three must handle each input the same way and
   write matching deposits.

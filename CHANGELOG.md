@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.4 (2026-12-25)
+
+- In text files, a column of whole numbers beyond 2^53, such as 19-digit IDs, stays text
+  with every digit, in all three languages. A note names the column.
+- Folder mode skips `.rds`, Parquet, and compressed files that the language cannot read,
+  and prints the reason, in all three languages.
+- The receipt and the returned `formats` list only the formats written for every dataset,
+  in all three languages.
+
 ## 0.1.3 (2026-12-11)
 
 - The Stata receipt and `r(formats)` list only the formats written for every dataset. The

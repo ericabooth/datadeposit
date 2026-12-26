@@ -30,6 +30,10 @@ CASES = {
     "bad_header_names.csv": (("id,Score (pct),2nd,año,in,a_name_that_is_far_too_long_for_stata_to_keep\n"
                               "1,2,3,4,5,6\n").encode("utf-8"), "ok"),
     "precise_numbers.csv": (b"x,y\n0.30000000000000004,1e-300\n123456789.12345679,-0.1\n", "ok"),
+    "long_ids.csv": (b"id,card,limit,past,mixed,n\n"
+                     b"1234567890123456789,4111111111111111,9007199254740992,9007199254740993,1.5,1\n"
+                     b"1234567890123456790,-4111111111111112,9007199254740990,12,123456789012345678,2\n"
+                     b",NA,3,-7,2,3\n", "ok"),
     "blank_lines.csv": (b"a,b\n1,2\n\n3,4\n\n", "ok"),
     "empty.csv": (b"", "error"),
     "blank_only.txt": (b"\n\n   \n", "error"),
@@ -45,6 +49,15 @@ CASES = {
 }
 GZIPPED = {"pipe_gz.txt.gz": "pipe.txt"}
 COPIES = {"disguised_dta.txt": "auto.dta", "my.data v2 (final).dta": "nlsw88.dta"}
+# a folder with one table and three files that no language can deposit: an R list, a
+# file with a Parquet signature and nothing else, and compressed prose
+MIXED = {
+    "good.csv": b"a,b\n1,2\n",
+    "a_list.rds": bytes.fromhex("1f8b08000000000000038be0626060606260616362606206321984c17c06063e2066b4ffc0000302203e030b"
+                                "0327884e0400eb345a9137000000"),
+    "not_really.parquet": b"PAR1" + b"\x00" * 40,
+    "notes.txt.gz": gzip.compress(b"These are my notes about the survey.\nNothing tabular here.\n", mtime=0),
+}
 EXPECT = {**{k: v[1] for k, v in CASES.items()}, **{k: "ok" for k in GZIPPED}, **{k: "ok" for k in COPIES}}
 
 
@@ -58,6 +71,10 @@ def main():
         (OUT / name).write_bytes(gzip.compress(CASES[src][0], mtime=0))
     for name, src in COPIES.items():
         shutil.copy(FIX / src, OUT / name)
+    mixed = OUT.parent / "mixed"
+    mixed.mkdir()
+    for name, data in MIXED.items():
+        (mixed / name).write_bytes(data)
     with open(OUT.parent / "expected.csv", "w") as fh:
         fh.write("file,expect\n")
         for k in sorted(EXPECT):

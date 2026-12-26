@@ -102,7 +102,8 @@ dd_sniff <- function(path) {
 }
 
 # Read a delimited text file as text, then turn columns into numbers only
-# when every value is a number and none has a leading zero.
+# when every value is a number, none has a leading zero, and no whole number is
+# too long for a double to hold exactly.
 dd_read_delimited <- function(path, sn, notes) {
   base <- basename(path)
   if (sn$kind == "gzip") {
@@ -144,9 +145,19 @@ dd_read_delimited <- function(path, sn, notes) {
 
 DD_MISSING_TOKENS <- c("", "NA", "N/A", "NaN", "nan", "null", "NULL", ".")
 
+# TRUE for a whole number, given as text, that is beyond 2^53, the limit for
+# exact integers in a double
+dd_beyond_exact <- function(x) {
+  d <- sub("^0+", "", sub("^[+-]", "", x))
+  n <- nchar(d)
+  n > 16 | (n == 16 & (as.numeric(substr(d, 1, 8)) > 90071992 |
+                       (substr(d, 1, 8) == "90071992" & suppressWarnings(as.numeric(substr(d, 9, 16))) > 54740992)))
+}
+
 dd_typed_columns <- function(d, decimal = ".", base = "") {
   kept <- character(0)
   natok <- character(0)
+  longid <- character(0)
   for (j in seq_along(d)) {
     s <- d[[j]]
     t <- trimws(s)
@@ -157,7 +168,9 @@ dd_typed_columns <- function(d, decimal = ".", base = "") {
     y[!is.finite(y)] <- NA
     allnum <- all(!is.na(y[ne]))
     lead0 <- any(grepl("^-?0[0-9]", t[ne]))
-    if (allnum && !lead0) {
+    if (allnum && !lead0 && all(grepl("^[+-]?[0-9]+$", u[ne])) && any(dd_beyond_exact(u[ne]))) {
+      longid <- c(longid, names(d)[j])
+    } else if (allnum && !lead0) {
       y[ne] <- dd_exact_double(u[ne], y[ne])
       d[[j]] <- y
       if (any(!ne & nzchar(t))) natok <- c(natok, names(d)[j])
@@ -166,6 +179,9 @@ dd_typed_columns <- function(d, decimal = ".", base = "") {
   n <- character(0)
   if (length(kept)) n <- c(n, paste0(base, ": ", paste(kept, collapse = ", "),
                                      " kept as text because values start with 0 (for example ZIP codes or IDs)"))
+  if (length(longid)) n <- c(n, paste0(base, ": ", paste(longid, collapse = ", "),
+                                       " kept as text because whole numbers beyond 2^53 lose digits when stored as ",
+                                       "numbers (for example long IDs)"))
   if (length(natok)) n <- c(n, paste0(base, ": NA, N/A, NaN, null, or . read as missing in the numeric column(s) ",
                                       paste(natok, collapse = ", ")))
   list(data = d, notes = n)

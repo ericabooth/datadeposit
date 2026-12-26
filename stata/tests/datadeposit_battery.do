@@ -305,6 +305,43 @@ check `""`nfm'" == "csv dta""' "with no R, r(formats) lists only the formats wri
 capture confirm file "nor_deposit/data/auto.rds"
 check "_rc != 0" "with no R, no .rds is written"
 
+* --- 13. long whole numbers in text files ----------------------------------------------------
+* a column of whole numbers with a value beyond 2^53 stays text, so no digit is lost
+tempname lf
+file open `lf' using "long_ids.csv", write text replace
+file write `lf' "id,past,card,limit,sci,mixed" _n
+file write `lf' "1234567890123456789,9007199254740993,4111111111111111,9007199254740992,1e20,1.5" _n
+file write `lf' "1234567890123456790,12,-4111111111111112,-9007199254740992,2,123456789012345678" _n
+file close `lf'
+datadeposit, files("long_ids.csv") to(long_ids_deposit) replace
+check `"r(verified) == "passed""' "long-ID deposit round trip passed"
+datadeposit use long_ids_deposit, clear
+check `"id[1] == "1234567890123456789" & id[2] == "1234567890123456790""' "19-digit IDs keep every digit"
+check `"past[1] == "9007199254740993" & past[2] == "12""' "a value just past 2^53 keeps the column as text"
+local cd = string(card[1], "%20.0f")
+check `""`cd'" == "4111111111111111""' "16-digit numbers within 2^53 stay numeric and exact"
+capture confirm numeric variable card limit sci mixed
+check "_rc == 0" "numbers a double can hold, exponents, and decimals stay numeric"
+
+* --- 14. a folder with files that Stata cannot read --------------------------------------------
+capture mkdir mixed
+sysuse auto, clear
+export delimited make price using "mixed/good.csv", replace
+file open `lf' using "mixed/t.parquet", write text replace
+file write `lf' "PAR1 not a real one" _n
+file close `lf'
+file open `lf' using "mixed/m.rds", write text replace
+file write `lf' "X" _n "stub" _n
+file close `lf'
+if c(os) != "Windows" {
+    file open `lf' using "mixed/notes.txt", write text replace
+    file write `lf' "Only prose here." _n "No table." _n
+    file close `lf'
+    shell gzip -f mixed/notes.txt
+}
+datadeposit, folder("mixed") pattern("*") to(mixed_deposit) replace
+check `"r(datasets) == "good" & r(verified) == "passed""' "folder mode deposits the table and skips the files it cannot read"
+
 cd "`here'"
 di as txt "{hline}"
 di as txt "BATTERY PASSED: $DD_N checks on Stata `c(stata_version)'"

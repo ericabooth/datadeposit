@@ -244,7 +244,7 @@ that they reach the same decision on each input.
 | `\xd0\xcf\x11\xe0` | Excel `.xls` |
 | `$FL2`, `$FL3` | SPSS `.sav` |
 | `\x1f\x8b` | gzip; the content must be delimited text |
-| `PAR1`, R serialization headers | Parquet, `.rds`; read only by the languages that can |
+| `PAR1`, R serialization headers | Parquet, `.rds`; read only by the languages that can; in folder mode the others skip the file and print the reason |
 | a UTF-16 byte-order mark | UTF-16 text, converted to UTF-8 |
 | any zero byte | binary: refused |
 | valid UTF-8, else Latin-1 | text, examined as below |
@@ -260,7 +260,10 @@ document extensions are never data.
 
 Delimited text is read as text and then typed. A column becomes numeric
 only when every non-missing value is a number and none starts with a zero
-followed by a digit. The tokens empty, `NA`, `N/A`, `NaN`, `nan`, `null`,
+followed by a digit. A column in which every non-missing value is a whole
+number written in digits stays text when one of them is beyond 2^53
+(9007199254740992), the limit for exact integers in a double, and a note
+names the column. The tokens empty, `NA`, `N/A`, `NaN`, `nan`, `null`,
 `NULL`, and `.` are missing in a numeric column and ordinary text in a
 string column. Integer columns get the smallest Stata integer type that
 fits, other numeric columns `double`, and string columns `str#` at the
@@ -275,7 +278,6 @@ characters and made unique with numeric suffixes.
 
 Values Stata cannot store are converted before types are chosen, and the
 writer prints a note: infinite and out-of-range numbers become missing,
-integers beyond 2^53 in an R or Python data frame become text, time zones
+integers beyond 2^53 become text, time zones
 are converted to UTC, time spans become seconds, and list, dictionary, and
-complex values become text. In delimited text, integers beyond 2^53 are
-read as doubles without a note and can lose their last digits.
+complex values become text.

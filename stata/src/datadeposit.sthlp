@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.3  11dec2026}{...}
+{* *! version 0.1.4  25dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}
@@ -256,7 +256,9 @@ with decimal commas and gzipped files (on Windows, unzip them first).{p_end}
 {phang2}o Text in Latin-1, UTF-8 with a byte-order mark, or UTF-16, which is
 converted to UTF-8.{p_end}
 {phang2}o Stata, Excel, and SPSS files, including ones with the wrong extension.{p_end}
-{phang2}o Columns of ZIP codes or IDs that start with 0 stay text. {cmd:NA},
+{phang2}o Columns of ZIP codes or IDs that start with 0 stay text, and so do
+columns of whole numbers beyond 2^53 (9,007,199,254,740,992), such as 19-digit
+IDs, so no digit is lost. {cmd:NA},
 {cmd:N/A}, {cmd:NaN}, {cmd:null}, and {cmd:.} in a numeric column are read as
 missing.{p_end}
 {phang2}o Repeated or invalid column names are renamed; the original name stays in

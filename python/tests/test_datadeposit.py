@@ -263,3 +263,45 @@ def test_text_to_number_is_exact_on_every_pandas(tmp_path):
     p.write_text("x,flag\n" + "\n".join("%.17g,a" % v for v in vals) + "\n")
     t2 = src.read_any(str(p))
     assert np.array_equal(np.asarray(t2.columns[0].values, float), vals)
+
+
+def test_long_whole_numbers_in_text_files_stay_text(tmp_path, capsys):
+    f = tmp_path / "ids.csv"
+    f.write_text("id,past,card,limit,sci,mixed\n"
+                 "1234567890123456789,9007199254740993,4111111111111111,9007199254740992,1e20,1.5\n"
+                 "1234567890123456790,12,-4111111111111112,-9007199254740992,2,123456789012345678\n")
+    r = datadeposit(str(f), to=str(tmp_path / "d"))
+    assert r["verified"] == "passed"
+    assert "id, past kept as text because whole numbers beyond 2^53" in capsys.readouterr().out
+    d = deposit_use(str(tmp_path / "d"))
+    assert list(d.id) == ["1234567890123456789", "1234567890123456790"]
+    assert list(d.past) == ["9007199254740993", "12"]
+    assert [int(v) for v in d.card] == [4111111111111111, -4111111111111112]
+    assert all(d[c].dtype == float for c in ("limit", "sci", "mixed"))
+
+
+def test_folder_mode_skips_files_python_cannot_read(tmp_path, capsys):
+    import gzip
+    src = tmp_path / "in"
+    src.mkdir()
+    (src / "good.csv").write_text("a,b\n1,2\n")
+    (src / "table.csv.gz").write_bytes(gzip.compress(b"a,b\n1,2\n"))
+    (src / "model.rds").write_bytes(gzip.compress(b"X\n"))
+    (src / "t.parquet").write_bytes(b"PAR1" + b"\x00" * 40)
+    (src / "notes.gz").write_bytes(gzip.compress(b"Only prose here.\nNo table.\n"))
+    r = datadeposit(folder=str(src), pattern="*", to=str(tmp_path / "d"))
+    out = capsys.readouterr().out
+    assert r["datasets"] == ["good", "table"] and r["verified"] == "passed"
+    assert "skipped model.rds (the file is an R data file; deposit it from R" in out
+    assert "skipped t.parquet (" in out and "skipped notes.gz (the file is compressed" in out
+    with pytest.raises(DepositError, match="skipped: model.rds"):
+        datadeposit(folder=str(src), pattern="*.rds", to=str(tmp_path / "e"))
+    with pytest.raises(DepositError, match="R data file"):
+        datadeposit(str(src / "model.rds"), to=str(tmp_path / "e"))
+
+
+def test_formats_list_only_what_was_written(tmp_path, capsys):
+    r = datadeposit(SURVEY, to=str(tmp_path / "n"), rscript="none")
+    assert r["formats"] == ["csv", "dta"]
+    out = capsys.readouterr().out
+    assert "data formats: csv dta\n" in out and "no .rds was written" in out

@@ -18,6 +18,9 @@ foreach f of local files {
 }
 datadeposit, folder("`base'/inputs") pattern(*) to(`"`outdir'/whole_folder"') replace
 file write `fh' `""(whole folder)",ok,`r(verified)' `r(datasets)'"' _n
+* files that cannot be read are skipped; the table beside them is deposited
+datadeposit, folder("`base'/mixed") pattern(*) to(`"`outdir'/mixed_folder"') replace
+file write `fh' `""(mixed folder)",ok,`r(verified)' `r(datasets)'"' _n
 * a deposit that crashed halfway: use refuses it, replace cleans it up
 local crash `"`outdir'/crashed"'
 capture mkdir `"`outdir'"'

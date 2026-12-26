@@ -20,6 +20,9 @@ for name in sorted(p.name for p in (BASE / "inputs").iterdir()):
         rows.append((name, "error", str(e).replace("\n", " ")[:200]))
 r = datadeposit(folder=str(BASE / "inputs"), pattern="*", to=str(OUTDIR / "whole_folder"), replace=True, quiet=True)
 rows.append(("(whole folder)", "ok", r["verified"] + " " + " ".join(r["datasets"])))
+# files that cannot be read are skipped; the table beside them is deposited
+r = datadeposit(folder=str(BASE / "mixed"), pattern="*", to=str(OUTDIR / "mixed_folder"), replace=True, quiet=True)
+rows.append(("(mixed folder)", "ok", r["verified"] + " " + " ".join(r["datasets"])))
 # a deposit that crashed halfway: use refuses it, replace cleans it up
 crash = OUTDIR / "crashed"
 (crash / "data").mkdir(parents=True, exist_ok=True)

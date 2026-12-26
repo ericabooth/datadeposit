@@ -15,6 +15,9 @@ for (f in files) {
 }
 x <- suppressMessages(datadeposit(folder = file.path(base, "inputs"), pattern = "*", to = file.path(outdir, "whole_folder"), replace = TRUE))
 res[nrow(res) + 1, ] <- c("(whole folder)", "ok", paste(x$verified, paste(x$datasets, collapse = " ")))
+# files that cannot be read are skipped; the table beside them is deposited
+x <- suppressMessages(datadeposit(folder = file.path(base, "mixed"), pattern = "*", to = file.path(outdir, "mixed_folder"), replace = TRUE))
+res[nrow(res) + 1, ] <- c("(mixed folder)", "ok", paste(x$verified, paste(x$datasets, collapse = " ")))
 # a deposit that crashed halfway: use refuses it, replace cleans it up
 crash <- file.path(outdir, "crashed")
 dir.create(file.path(crash, "data"), recursive = TRUE, showWarnings = FALSE)

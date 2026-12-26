@@ -1,4 +1,4 @@
-*! version 0.1.3  11dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.1.4  25dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the
@@ -147,6 +147,21 @@ program define _ddp_create, rclass
         foreach f of local found {
             local ff `"`folder'/`f'"'
             mata: _ddp_sniff(st_local("ff"))
+            if "`sn_kind'" == "gzip" {
+                * look inside now, so that a compressed file that is not a table
+                * is skipped and does not stop the whole folder
+                if c(os) == "Windows" {
+                    local sn_isdata 0
+                    local sn_why "the file is compressed; unzip it first (Stata on Windows has no gunzip)"
+                }
+                else {
+                    tempfile peek
+                    quietly shell gunzip -c "`ff'" | head -c 65536 > "`peek'"
+                    mata: _ddp_sniff(st_local("peek"))
+                    local sn_isdata = ("`sn_kind'" == "delimited")
+                    local sn_why `"the file is compressed, and what it holds is not a delimited table: `sn_why'"'
+                }
+            }
             if `sn_isdata' local srcfiles `"`srcfiles' `"`ff'"'"'
             else {
                 local ++nskip
@@ -1043,11 +1058,13 @@ program define _ddp_load_file, rclass
 end
 
 * text columns become numbers only when every value is a number and none
-* has a leading zero; NA-style tokens count as missing (rules shared with R and Python)
+* has a leading zero; whole numbers beyond 2^53 stay text, so no digit is lost;
+* NA-style tokens count as missing (rules shared with R and Python)
 program define _ddp_type_text, rclass
     version 16
     syntax , decimal(string) base(string)
     local kept
+    local longid
     local natok
     local order
     foreach v of varlist _all {
@@ -1078,11 +1095,16 @@ program define _ddp_type_text, rclass
             }
             format `v' `tc_fmt'
             if `tc_lead0' local kept `kept' `v'
+            if `tc_long' local longid `longid' `v'
         }
     }
     order `order'
     local note
     if "`kept'" != "" local note "`base': `kept' kept as text because values start with 0 (for example ZIP codes or IDs)"
+    if "`longid'" != "" {
+        if "`note'" != "" local note "`note'; "
+        local note "`note'`base': `longid' kept as text because whole numbers beyond 2^53 lose digits when stored as numbers (for example long IDs)"
+    }
     if "`natok'" != "" {
         if "`note'" != "" local note "`note'; "
         local note "`note'`base': NA, N/A, NaN, null, or . read as missing in the numeric column(s) `natok'"
@@ -2418,7 +2440,7 @@ void _ddp_readme()
     stems = tokens(st_local("stems"))
     fmts = st_local("fmts")
     prof = st_local("profile")
-    pkg = "datadeposit 0.1.3"
+    pkg = "datadeposit 0.1.4"
     tit = st_local("title")
     if (tit == "") tit = "Data deposit: " + invtokens(stems, ", ")
     out = "# " + tit + nl + nl
@@ -2535,7 +2557,7 @@ void _ddp_write_manifest()
     files = tokens(st_local("flist"))
     out = "{" + nl
     out = out + "  " + _ddp_js("datadeposit") + ": " + _ddp_js("1.0") + "," + nl
-    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.3") + "," + nl
+    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.4") + "," + nl
     out = out + "  " + _ddp_js("software") + ": " + _ddp_js("Stata " + st_local("dversion")) + "," + nl
     out = out + "  " + _ddp_js("created") + ": " + _ddp_js(_ddp_now()) + "," + nl
     out = out + "  " + _ddp_js("title") + ": " + _ddp_js(st_local("title")) + "," + nl
@@ -3016,10 +3038,10 @@ string rowvector _ddp_stata_names(string rowvector x)
     return(out)
 }
 
-// is this text variable all numbers? sets tc_num, tc_lead0, tc_natok, tc_type, tc_fmt
+// is this text variable all numbers? sets tc_num, tc_lead0, tc_long, tc_natok, tc_type, tc_fmt
 void _ddp_typecheck(string scalar v, string scalar dec)
 {
-    string colvector s, t, u
+    string colvector s, t, u, d
     real colvector ne, y, tok
     real scalar allnum, lead0, w, lo, hi, isint
     string rowvector toks
@@ -3030,6 +3052,7 @@ void _ddp_typecheck(string scalar v, string scalar dec)
     for (w = 1; w <= cols(toks); w++) tok = tok :| (t :== toks[w])
     ne = !tok
     st_local("tc_natok", "0")
+    st_local("tc_long", "0")
     if (!rows(t) | !any(ne)) {
         _ddp_tc_string(s)
         return
@@ -3039,6 +3062,16 @@ void _ddp_typecheck(string scalar v, string scalar dec)
     allnum = all(select(y, ne) :< .)
     lead0 = any(select(regexm(t, "^-?0[0-9]"), ne))
     if (allnum & !lead0) {
+        // whole numbers beyond 2^53, the limit for exact integers in a double
+        d = select(u, ne)
+        if (all(regexm(d, "^[+-]?[0-9]+" + char(36)))) {
+            d = regexr(regexr(d, "^[+-]", ""), "^0+", "")
+            if (any(strlen(d) :> 16 :| (strlen(d) :== 16 :& d :> "9007199254740992"))) {
+                _ddp_tc_string(s)
+                st_local("tc_long", "1")
+                return
+            }
+        }
         y = select(y, ne)
         isint = all(y :== floor(y))
         lo = min(y)

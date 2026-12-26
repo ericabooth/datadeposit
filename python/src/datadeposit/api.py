@@ -19,7 +19,7 @@ import numpy as np
 from . import core, dta, sources
 from .core import meta_path
 
-PACKAGE_VERSION = "0.1.3"
+PACKAGE_VERSION = "0.1.4"
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 FORMATS = ("csv", "dta", "rds", "xlsx", "sav")
 
@@ -282,16 +282,27 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     # ---- datasets
     items = []
     skipped = []
+    loaded = {}
     if folder is not None:
         from .sniff import sniff
         found = sorted(p for p in glob.glob(os.path.join(folder, pattern)) if os.path.isfile(p))
         files = []
         for p in found:
             sn = sniff(p)
-            if sn.is_data:
-                files.append(p)
+            base, why = os.path.basename(p), "" if sn.is_data else sn.why
+            if sn.kind in ("rds", "parquet", "gzip"):
+                # recognized, but not always readable here: find out now, so that
+                # one such file is skipped and does not stop the whole folder
+                try:
+                    loaded[p] = sources.read_any(p)
+                except Exception as e:
+                    why = str(e) or type(e).__name__
+                    if why.startswith(base + " "):
+                        why = "the file " + why[len(base) + 1:]
+            if why:
+                skipped.append("%s (%s)" % (base, why))
             else:
-                skipped.append("%s (%s)" % (os.path.basename(p), sn.why))
+                files.append(p)
         if not files:
             raise DepositError("no data files match %s in %s%s" % (
                 pattern, folder, "; skipped: " + "; ".join(skipped) if skipped else ""))
@@ -372,7 +383,10 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     tables = []
     for stem, src in items:
         try:
-            if isinstance(src, str):
+            if isinstance(src, str) and src in loaded:
+                t = loaded.pop(src)
+                t.name = stem
+            elif isinstance(src, str):
                 t = sources.read_any(src, stem)
             else:
                 t = sources.from_dataframe(src, stem, meta=meta)
@@ -460,13 +474,16 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
         ok = all(_roundtrip(to, s, quiet) for s in stems)
         verified = "passed" if ok else "FAILED"
 
+    # list only the formats on disk for every dataset: without R there is no .rds
+    written = [f for f in fmts if all(os.path.exists(os.path.join(to, "data", "%s.%s" % (s, f))) for s in stems)]
+
     _say(quiet, "-" * 72)
     _say(quiet, "datadeposit wrote %s" % os.path.abspath(to))
     _say(quiet, "  profile %s, datasets: %s" % (profile, " ".join(stems)))
     for t in tables:
         _say(quiet, "  %s: %d obs, %d vars" % (t.name, t.nobs, len(t.columns)))
-    if fmts:
-        _say(quiet, "  data formats: %s" % " ".join(fmts))
+    if written:
+        _say(quiet, "  data formats: %s" % " ".join(written))
     if "rds" in fmts and not ok_rds:
         _say(quiet, "  note: no .rds was written because R (Rscript) was not found. R users can still rebuild\n"
                     "    the data with setup/*_setup.R. To write the .rds here, install R from\n"
@@ -479,7 +496,7 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     _say(quiet, "-" * 72)
     if verified == "FAILED":
         raise DepositError("the round-trip check found differences; see the messages above")
-    return {"path": os.path.abspath(to), "datasets": stems, "formats": fmts, "profile": profile,
+    return {"path": os.path.abspath(to), "datasets": stems, "formats": written, "profile": profile,
             "verified": verified, "manifest_sha256": mhash, "largest_gb": largest / 1e9}
 
 

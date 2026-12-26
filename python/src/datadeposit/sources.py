@@ -149,6 +149,7 @@ def missing_codes(series):
     return pd.Series(["." + chr(96 + int(v)) if v else "" for v in k], index=series.index, name=series.name)
 
 
+WHOLE = re.compile(r"^[+-]?[0-9]+$")
 NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
 STATA_MAX = 8.988465674311579e307
 MISSING_TOKENS = {"", "NA", "N/A", "NaN", "nan", "null", "NULL", "."}
@@ -501,14 +502,22 @@ def _read_delimited(path, stem, sn, notes):
     return from_dataframe(df, stem, source_file=base)
 
 
+def _beyond_exact(x):
+    """True for a whole number, given as text, that is beyond 2^53, the limit for exact integers in a double."""
+    d = x.lstrip("+-").lstrip("0")
+    return len(d) > 16 or (len(d) == 16 and d > "9007199254740992")
+
+
 def typed_columns(df, decimal=".", base="", notes=None):
     """Read text columns as numbers only when every value is a number.
 
     A column with a value such as 01234 (a ZIP code, an ID) stays text, so
-    leading zeros are never lost; the same rule is used in R and Stata.
+    leading zeros are never lost. A column of whole numbers with a value beyond
+    2^53 (a long ID) stays text too, so no digit is lost. The same rules are
+    used in R and Stata.
     """
     out = {}
-    kept, natok = [], []
+    kept, natok, longid = [], [], []
     for c in df.columns:
         s = df[c].astype(object).where(df[c].notna(), "").astype(str)
         t = s.str.strip()
@@ -523,7 +532,14 @@ def typed_columns(df, decimal=".", base="", notes=None):
         num = num.where(np.isfinite(num.to_numpy(dtype=float, na_value=np.nan)))
         allnum = bool(num[nonempty].notna().all())
         lead0 = bool(t[nonempty].str.match(r"^-?0[0-9]").any())
+        toolong = False
         if allnum and not lead0:
+            whole = u[nonempty].tolist()
+            toolong = all(WHOLE.match(x) for x in whole) and any(_beyond_exact(x) for x in whole)
+        if toolong:
+            longid.append(c)
+            out[c] = s
+        elif allnum and not lead0:
             out[c] = num.astype("float64")
             if (t.isin(MISSING_TOKENS) & (t != "")).any():
                 natok.append(c)
@@ -534,6 +550,9 @@ def typed_columns(df, decimal=".", base="", notes=None):
     if kept and notes is not None:
         notes.append("%s: %s kept as text because values start with 0 (for example ZIP codes or IDs)"
                      % (base, ", ".join(kept)))
+    if longid and notes is not None:
+        notes.append("%s: %s kept as text because whole numbers beyond 2^53 lose digits when stored as "
+                     "numbers (for example long IDs)" % (base, ", ".join(longid)))
     if natok and notes is not None:
         notes.append("%s: NA, N/A, NaN, null, or . read as missing in the numeric column(s) %s"
                      % (base, ", ".join(natok)))

@@ -56,7 +56,7 @@ datadeposit(folder="exports", pattern="*", to="exports_deposit")
 
 Read the notes the command prints. They tell you what it decided on the way in: which
 delimiter and encoding it found, which columns it kept as text because the values start
-with 0, and which column names it changed. In folder mode it also lists every file it
+with 0 or are too long for a number, and which column names it changed. In folder mode it also lists every file it
 skipped, with the reason. If you want the questionnaire or the cleaning script in the
 deposit, pass them with `include()`, and they are copied into `docs/`.
 

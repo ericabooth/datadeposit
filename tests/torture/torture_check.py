@@ -22,6 +22,10 @@ for l in langs:
     if c is None or c["detail"] != "passed use_refused=yes stray_removed=yes":
         print("FAIL %s crashed-folder recovery: %s" % (l, c and c["detail"]))
         bad += 1
+    m = res[l].get("(mixed folder)")
+    if m is None or m["detail"] != "passed good":
+        print("FAIL %s folder with files that cannot be read: %s" % (l, m and m["detail"]))
+        bad += 1
     w = res[l]["(whole folder)"]
     if not w["detail"].startswith("passed"):
         print("FAIL %s whole folder: %s" % (l, w["detail"]))

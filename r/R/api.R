@@ -49,13 +49,24 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
 
   # ---- datasets
   skipped <- character(0)
+  loaded <- list()
   if (!is.null(folder)) {
     found <- dd_bsort(Sys.glob(file.path(folder, pattern)))   # byte order, as Stata and Python sort
     found <- found[!dir.exists(found)]
     files <- character(0)
     for (p in found) {
       sn <- dd_sniff(p)
-      if (sn$is_data) files <- c(files, p) else skipped <- c(skipped, paste0(basename(p), " (", sn$why, ")"))
+      why <- if (sn$is_data) "" else sn$why
+      if (sn$kind %in% c("rds", "parquet", "gzip")) {
+        # recognized, but not always readable here: find out now, so that one
+        # such file is skipped and does not stop the whole folder
+        t <- tryCatch(dd_read_any(p), error = function(e) conditionMessage(e))
+        if (is.character(t)) {
+          pre <- paste0(basename(p), " ")
+          why <- if (startsWith(t, pre)) paste0("the file ", substring(t, nchar(pre) + 1)) else t
+        } else loaded[[p]] <- t
+      }
+      if (nzchar(why)) skipped <- c(skipped, paste0(basename(p), " (", why, ")")) else files <- c(files, p)
     }
     if (!length(files)) stop("no data files match ", pattern, " in ", folder,
                              if (length(skipped)) paste0("; skipped: ", paste(skipped, collapse = "; ")), call. = FALSE)
@@ -127,7 +138,9 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
 
   # ---- load and size check
   tabs <- lapply(items, function(it) {
-    t <- if (is.character(it$src)) dd_read_any(it$src, it$stem) else dd_from_frame(it$src, it$stem)
+    t <- if (is.character(it$src) && !is.null(loaded[[it$src]])) loaded[[it$src]]
+         else if (is.character(it$src)) dd_read_any(it$src, it$stem) else dd_from_frame(it$src, it$stem)
+    t$name <- it$stem
     if (!is.null(question)) t$question_char <- question
     for (n in t$notes) say("datadeposit: note: ", n)
     t
@@ -182,11 +195,14 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
   else if (verify && largest > 1e9) say("datadeposit: round-trip check skipped for data over 1 GB; run deposit_verify(\"", to, "\")")
   else if (verify) verified <- if (all(vapply(stems, function(s) dd_roundtrip(to, s, say), logical(1)))) "passed" else "FAILED"
 
+  # list only the formats on disk for every dataset
+  written <- Filter(function(f) all(file.exists(file.path(to, "data", paste0(stems, ".", f)))), fmts)
+
   say(strrep("-", 72))
   say("datadeposit wrote ", normalizePath(to))
   say("  profile ", profile, ", datasets: ", paste(stems, collapse = " "))
   for (t in tabs) say("  ", t$name, ": ", t$nobs, " obs, ", length(t$columns), " vars")
-  if (length(fmts)) say("  data formats: ", paste(fmts, collapse = " "))
+  if (length(written)) say("  data formats: ", paste(written, collapse = " "))
   if (!requireNamespace("writexl", quietly = TRUE)) {
     say("  note: no codebook .xlsx was written because the writexl package is not installed;\n",
         "    install it with  install.packages(\"writexl\")  (the csv and Markdown codebook are complete)")
@@ -198,7 +214,7 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
   say("  R round trip (csv + setup.R vs. the data): ", verified)
   say(strrep("-", 72))
   if (verified == "FAILED") stop("the round-trip check found differences; see the messages above", call. = FALSE)
-  invisible(list(path = normalizePath(to), datasets = stems, formats = fmts, profile = profile,
+  invisible(list(path = normalizePath(to), datasets = stems, formats = written, profile = profile,
                  verified = verified, manifest_sha256 = mhash, largest_gb = largest / 1e9))
 }
 
