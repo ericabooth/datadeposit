@@ -1,6 +1,6 @@
 # Parity fixture auto
 
-This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.3 in Stata 19.5 on 2026-12-11T16:40:59.
+This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.8 in Stata 19.5 on 2026-12-26T13:35:50.
 
 | Item | Value |
 |---|---|
@@ -54,7 +54,7 @@ df.attrs["column_names_to_labels"]   # variable labels
 | codebook/auto_ddi.xml | 5,742 | DDI Codebook 2.5 for data archives |
 | data/auto.csv | 4,472 | the data, plain text (codes, not labels) |
 | data/auto.dta | 12,765 | the data for Stata |
-| data/auto.rds | 3,311 | the data for R (base data.frame with attributes) |
+| data/auto.rds | 3,345 | the data for R (base data.frame with attributes) |
 | datapackage.json | 4,011 | Frictionless Data Package description |
 | metadata/auto_chars.csv | 156 | notes and characteristics, including item text |
 | metadata/auto_dataset.csv | 175 | dataset label, size, sort order |
@@ -62,8 +62,8 @@ df.attrs["column_names_to_labels"]   # variable labels
 | metadata/auto_summary.csv | 920 | statistics for each variable |
 | metadata/auto_valuelabels.csv | 69 | every value label |
 | metadata/auto_variables.csv | 966 | one row per variable: type, format, label, value label set |
-| setup/auto_setup.R | 13,526 | rebuilds the data in R |
-| setup/auto_setup.do | 9,621 | rebuilds the data in Stata |
+| setup/auto_setup.R | 14,283 | rebuilds the data in R |
+| setup/auto_setup.do | 10,325 | rebuilds the data in Stata |
 | setup/auto_setup.py | 9,744 | rebuilds the data in Python |
 | MANIFEST.json | | sizes and sha256 hashes of every file |
 

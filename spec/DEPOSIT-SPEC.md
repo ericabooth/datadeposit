@@ -258,13 +258,18 @@ Text is a table when one of comma, tab, pipe, or semicolon gives every
 record the same number of fields (more than one), counting fields with
 double-quote rules. When several delimiters qualify, the one with the most
 fields wins. A semicolon file whose numbers use a decimal comma is read
-that way. A one-column file counts as a table only when its extension is
+that way. It uses one when some value in the file can only be read so: a
+comma followed by one, two, or more than three digits, a comma after `0` or
+after more than three digits, or a comma after periods that separate
+thousands. In such a file a column with a period stays text; in any other
+file a value such as `1,234` is text. A one-column file counts as a table only when its extension is
 `.csv`, `.tsv`, `.txt`, `.psv`, or `.dat`, its first line is a valid
 variable name, and no line exceeds 80 characters. Files with code or
 document extensions are never data.
 
 Delimited text is read as text and then typed. A column becomes numeric
-only when every non-missing value is a number and none starts with a zero
+only when every non-missing value is a number (digits with an optional
+sign, decimal mark, and `e` exponent) and none starts with a zero
 followed by a digit. A column in which every non-missing value is a whole
 number written in digits stays text when one of them is beyond 2^53
 (9007199254740992), the limit for exact integers in a double, and a note

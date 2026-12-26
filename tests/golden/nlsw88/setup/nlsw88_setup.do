@@ -61,7 +61,20 @@ foreach pair in "`FV' variables" "`FL' valuelabels" "`FC' chars" "`FD' dataset" 
     gettoken fr tab : pair
     local tab = strtrim(`"`tab'"')
     frame create `fr'
-    frame `fr': quietly import delimited using `"`root'/metadata/`ds'_`tab'.csv"', `mopts'
+    local mf `"`root'/metadata/`ds'_`tab'.csv"'
+    frame `fr': quietly import delimited using `"`mf'"', `mopts'
+    * import delimited turns \r\n inside quoted text into \r; restore it, unless
+    * the file also contains a lone \r, which would then change
+    mata: __dd_h = fopen(st_local("mf"), "r"); fseek(__dd_h, 0, 1); __dd_n = ftell(__dd_h); fseek(__dd_h, 0, -1); __dd_s = fread(__dd_h, __dd_n); fclose(__dd_h)
+    mata: st_local("crlf", strofreal(strpos(__dd_s, char(13) + char(10)) > 0 & !strpos(subinstr(__dd_s, char(13) + char(10), ""), char(13))))
+    mata: mata drop __dd_h __dd_n __dd_s
+    if `crlf' {
+        frame `fr' {
+            foreach v of varlist _all {
+                quietly replace `v' = subinstr(`v', char(13), char(13) + char(10), .)
+            }
+        }
+    }
 }
 
 frame `FV' {

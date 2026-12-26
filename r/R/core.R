@@ -100,8 +100,20 @@ dd_write_csv <- function(path, rows) {
 }
 
 dd_read_table <- function(path) {
-  utils::read.csv(path, colClasses = "character", na.strings = character(0), check.names = FALSE,
-                  stringsAsFactors = FALSE, fileEncoding = "UTF-8")
+  txt <- readChar(path, file.size(path), useBytes = TRUE)
+  # read.csv turns a carriage return inside quoted text into nothing. When the
+  # rows end with \n, any \r is inside text: swap it for a placeholder
+  if (!grepl("\r", txt, fixed = TRUE, useBytes = TRUE) || grepl("^[^\n]*\r\n", txt, useBytes = TRUE)) {
+    return(utils::read.csv(path, colClasses = "character", na.strings = character(0),
+                           check.names = FALSE, stringsAsFactors = FALSE, fileEncoding = "UTF-8"))
+  }
+  Encoding(txt) <- "UTF-8"
+  mark <- "\uE0CD"
+  while (grepl(mark, txt, fixed = TRUE)) mark <- paste0(mark, "\uE0CE")
+  x <- utils::read.csv(text = gsub("\r", mark, txt, fixed = TRUE), colClasses = "character", na.strings = character(0),
+                       check.names = FALSE, stringsAsFactors = FALSE, encoding = "UTF-8")
+  x[] <- lapply(x, function(v) gsub(mark, "\r", v, fixed = TRUE))
+  x
 }
 
 dd_spit <- function(path, text) {
@@ -216,7 +228,10 @@ dd_write_stats <- function(root, tab) {
       else if (kind == "datetime") { mn <- dd_iso_datetime(min(xv)); mx <- dd_iso_datetime(max(xv)) }
       else {
         mn <- dd_fmtnum(min(xv)); mx <- dd_fmtnum(max(xv)); me <- dd_fmtnum(mean(xv))
-        if (valid > 1) sd <- dd_fmtnum(stats::sd(xv))
+        # squares of very large or very small values leave the range of a double: scale those first
+        big <- max(abs(xv))
+        if (big == 0 || (big >= 1e-150 && big <= 1e150)) big <- 1
+        if (valid > 1) sd <- dd_fmtnum(stats::sd(xv / big) * big)
       }
     }
     S[[length(S) + 1L]] <- c(c$stata_name, kind, sprintf("%.0f", valid), sprintf("%.0f", sys),

@@ -1,6 +1,6 @@
 # Parity fixture nlsw88
 
-This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.3 in Stata 19.5 on 2026-12-11T16:41:00.
+This folder is an archive-ready data deposit. It holds the data, a codebook, and setup scripts that rebuild the labelled data in Stata, R, and Python from the plain-text csv. It was written by datadeposit 0.1.8 in Stata 19.5 on 2026-12-26T13:35:51.
 
 | Item | Value |
 |---|---|
@@ -54,7 +54,7 @@ df.attrs["column_names_to_labels"]   # variable labels
 | codebook/nlsw88_ddi.xml | 13,999 | DDI Codebook 2.5 for data archives |
 | data/nlsw88.csv | 143,689 | the data, plain text (codes, not labels) |
 | data/nlsw88.dta | 76,434 | the data for Stata |
-| data/nlsw88.rds | 42,957 | the data for R (base data.frame with attributes) |
+| data/nlsw88.rds | 42,998 | the data for R (base data.frame with attributes) |
 | datapackage.json | 7,365 | Frictionless Data Package description |
 | metadata/nlsw88_chars.csv | 405 | notes and characteristics, including item text |
 | metadata/nlsw88_dataset.csv | 178 | dataset label, size, sort order |
@@ -62,8 +62,8 @@ df.attrs["column_names_to_labels"]   # variable labels
 | metadata/nlsw88_summary.csv | 1,346 | statistics for each variable |
 | metadata/nlsw88_valuelabels.csv | 1,236 | every value label |
 | metadata/nlsw88_variables.csv | 1,412 | one row per variable: type, format, label, value label set |
-| setup/nlsw88_setup.R | 13,542 | rebuilds the data in R |
-| setup/nlsw88_setup.do | 9,643 | rebuilds the data in Stata |
+| setup/nlsw88_setup.R | 14,299 | rebuilds the data in R |
+| setup/nlsw88_setup.do | 10,347 | rebuilds the data in Stata |
 | setup/nlsw88_setup.py | 9,756 | rebuilds the data in Python |
 | MANIFEST.json | | sizes and sha256 hashes of every file |
 

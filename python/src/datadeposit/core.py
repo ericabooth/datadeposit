@@ -270,9 +270,13 @@ def write_stats(root, t):
                 mn, mx = iso_datetime(xv.min()), iso_datetime(xv.max())
             else:
                 mn, mx = fmtnum(xv.min()), fmtnum(xv.max())
-                me = fmtnum(float(np.mean(xv)))
+                # squares of very large or very small values leave the range of a double: scale those first
+                big = float(np.abs(xv).max())
+                if big == 0 or 1e-150 <= big <= 1e150:
+                    big = 1.0
+                me = fmtnum(float(np.mean(xv / big)) * big)
                 if valid > 1:
-                    sd = fmtnum(float(np.std(xv, ddof=1)))
+                    sd = fmtnum(float(np.std(xv / big, ddof=1)) * big)
         S.append([c.stata_name, kind, str(valid), str(sys_), str(n_ext), mn, mx, me, sd])
         if not c.value_labels or kind != "numeric":
             continue
@@ -326,7 +330,7 @@ def _num_strings(c):
     elif kind == "datetime":
         ms = np.round(x[ok]).astype(np.int64).astype("timedelta64[ms]")
         s = np.datetime_as_string(EPOCH_MS + ms, unit="ms")
-        out[ok] = np.char.replace(s.astype(str), "T", " ")
+        out[ok] = [str(x).replace("T", " ") for x in s]
     elif c.stata_type in ("byte", "int", "long"):
         out[ok] = [str(int(v)) for v in x[ok]]
     elif c.stata_type == "float":

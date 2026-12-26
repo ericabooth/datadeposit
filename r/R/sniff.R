@@ -97,7 +97,7 @@ dd_sniff <- function(path) {
     return(dd_sniff_result("text", "the file is text with no consistent delimiter (comma, tab, pipe, or semicolon), so it does not look like a table"))
   }
   dec <- "."
-  if (best$d == ";" && grepl("(^|;)\\s*-?[0-9]+,[0-9]+\\s*(;|\r?\n|$)", sub("^[^\n]*\n", "", txt))) dec <- ","
+  if (best$d == ";" && dd_decimal_comma(strsplit(sub("^[^\n]*\n", "", txt), "[;\r\n]")[[1]])) dec <- ","
   dd_sniff_result("delimited", delim = best$d, encoding = enc, decimal = dec)
 }
 
@@ -138,9 +138,19 @@ dd_read_delimited <- function(path, sn, notes) {
   names(d) <- nm
   if (sn$encoding == "latin1") notes <- c(notes, paste0(base, " is not UTF-8; it was read as Latin-1 (Windows-1252) and the deposit is UTF-8"))
   if (sn$delim != ",") notes <- c(notes, sprintf("%s is delimited by '%s'; the deposit's csv uses commas", base, sn$delim))
+  # the whole file decides whether numbers have a decimal comma, not only its first rows
+  if (sn$delim == ";") sn$decimal <- if (any(vapply(d, dd_decimal_comma, logical(1)))) "," else "."
   if (sn$decimal == ",") notes <- c(notes, paste0(base, " writes decimals with a comma; numbers were read that way"))
   r <- dd_typed_columns(d, sn$decimal, base)
   list(data = r$data, notes = c(notes, r$notes))
+}
+
+# does any text contain a number that can only have a decimal comma? 1,234 is
+# left out, because the comma may separate thousands
+dd_decimal_comma <- function(x) {
+  any(grepl(paste0("^[+-]?([0-9]+,([0-9][0-9]?|[0-9][0-9][0-9][0-9]+)|0,[0-9]+|[0-9][0-9][0-9][0-9]+,[0-9]+",
+                   "|[0-9][0-9]?[0-9]?([.][0-9][0-9][0-9])+,[0-9]+)([eE][+-]?[0-9]+)?$"),
+            trimws(gsub("\"", "", x, fixed = TRUE))))
 }
 
 DD_MISSING_TOKENS <- c("", "NA", "N/A", "NaN", "nan", "null", "NULL", ".")
@@ -163,10 +173,12 @@ dd_typed_columns <- function(d, decimal = ".", base = "") {
     t <- trimws(s)
     ne <- !t %in% DD_MISSING_TOKENS
     if (!any(ne)) next
-    u <- if (decimal == ",") gsub(",", ".", t, fixed = TRUE) else t
+    # with a decimal comma, a period may separate thousands, so such a column stays text
+    u <- if (decimal == ",") gsub(",", ".", gsub(".", "_", t, fixed = TRUE), fixed = TRUE) else t
     y <- suppressWarnings(as.numeric(ifelse(ne, u, NA)))
     y[!is.finite(y)] <- NA
-    allnum <- all(!is.na(y[ne]))
+    # as.numeric() also reads hexadecimal codes such as 0x1A
+    allnum <- all(!is.na(y[ne])) && all(grepl("^[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?$", u[ne]))
     lead0 <- any(grepl("^-?0[0-9]", t[ne]))
     if (allnum && !lead0 && all(grepl("^[+-]?[0-9]+$", u[ne])) && any(dd_beyond_exact(u[ne]))) {
       longid <- c(longid, names(d)[j])

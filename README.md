@@ -228,7 +228,7 @@ datadeposit(folder="raw", pattern="*", to="raw_deposit")
 | The file is | What happens |
 |---|---|
 | Delimited text with commas, tabs, pipes, or semicolons, whatever the extension (`.csv`, `.txt`, `.tsv`, `.dat`) | read as a table; a note names the delimiter |
-| Semicolon-delimited with decimal commas (European exports) | read with the right decimals |
+| Semicolon-delimited with decimal commas (European exports) | read with the right decimals; a column with a period, as in `1.234`, stays text, because the period may separate thousands |
 | Text in Latin-1, UTF-8 with a byte-order mark, or UTF-16 | read and converted to UTF-8, with a note |
 | A gzipped text table (`.csv.gz`) | read as a table (in Stata on Windows, unzip it first) |
 | A Stata, Excel, or SPSS file with the wrong extension | recognized and read as what it is |

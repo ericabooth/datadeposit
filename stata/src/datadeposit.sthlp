@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.7  27dec2026}{...}
+{* *! version 0.1.8  27dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}
@@ -138,7 +138,8 @@ because that folder is often a raw or cleaned data folder that other do-files
 read. The one exception is a new version of a deposit you loaded with
 {cmd:datadeposit use}: it goes beside its parent as {it:name}{cmd:_deposit_v}{it:#}.
 We suggest you give {cmd:to()} in a project do-file, so the location does not
-depend on the working directory.
+depend on the working directory. A folder or file name with a dollar sign followed by
+a letter is rejected.
 {p_end}
 
 {phang}
@@ -174,7 +175,8 @@ contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes the
 files that manifest lists. A file that you put in the folder yourself stays there and is
 not listed in the new manifest; if the new deposit would write a file of the same
 name, {cmd:datadeposit} stops before it deletes anything. It also stops, before it deletes anything, when a file in
-{cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would replace.
+{cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would replace,
+or when the data contain binary data.
 {p_end}
 
 {phang}
@@ -219,7 +221,8 @@ deposit's {cmd:metadata/} folder or in its codebook {cmd:.xlsx}, and applies the
 labels, value labels, formats, and characteristics to the data in memory. Add a
 column {cmd:new_name} to rename variables and a column {cmd:drop} (1 to drop) to
 the variables table, in the manner of {cmd:iecodebook apply}. {opt types} also
-applies storage types; {opt nochars} leaves characteristics alone. If a table entry
+applies storage types, except where a value would change, and names those variables;
+{opt nochars} leaves characteristics alone. If a table entry
 cannot be applied, the command stops and the data in memory stay as they were.
 {p_end}
 
@@ -261,7 +264,10 @@ prints a note for each thing it changed on the way in.
 
 {phang2}o Delimited text with commas, tabs, pipes, or semicolons, whatever the
 extension ({cmd:.csv}, {cmd:.txt}, {cmd:.tsv}, {cmd:.dat}), including semicolon files
-with decimal commas and gzipped files (on Windows, unzip them first).{p_end}
+with decimal commas and gzipped files (on Windows, unzip them first). In a file with
+decimal commas, a column with a period ({cmd:1.234}) stays text, because the period may
+separate thousands; so does {cmd:1,234} when no other number in the file shows
+that the comma is a decimal mark.{p_end}
 {phang2}o Text in Latin-1, UTF-8 with a byte-order mark, or UTF-16, which is
 converted to UTF-8.{p_end}
 {phang2}o Stata, Excel, and SPSS files, including ones with the wrong extension.{p_end}

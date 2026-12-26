@@ -338,3 +338,28 @@ def test_replace_keeps_the_users_files_and_one_column_keeps_its_rows(tmp_path):
         datadeposit(df, to=str(d), name="mine", rscript="none", replace=True)
     assert all(p.read_text() == "mine" for p in mine)
     assert (d / "data" / "x.csv").read_text() == 'x\n1.5\n""\n3\n'
+
+
+def test_numbers_codes_and_storage_types_keep_their_values(tmp_path):
+    (tmp_path / "eu.csv").write_text("amt;n\n1,5;1.234\n2,25;5.678\n")
+    (tmp_path / "us.csv").write_text("pop;v\n65,639;1.25\n46,281;2.5\n")
+    d = tmp_path / "num"
+    datadeposit([str(tmp_path / "eu.csv"), str(tmp_path / "us.csv")], to=str(d), rscript="none", quiet=True)
+    eu, us = deposit_use(str(d), "eu"), deposit_use(str(d), "us")
+    assert eu["amt"].tolist() == [1.5, 2.25] and eu["n"].tolist() == ["1.234", "5.678"]
+    assert us["pop"].tolist() == ["65,639", "46,281"] and us["v"].tolist() == [1.25, 2.5]
+    df = pd.DataFrame({"x": [1.5, 3.25]})
+    cb = tmp_path / "cb"
+    datadeposit(df, to=str(cb), name="x", nodata=True, quiet=True)
+    p = cb / "metadata" / "x_variables.csv"
+    p.write_text(p.read_text().replace('"double"', '"byte"'))
+    assert deposit_apply(df, str(cb), types=True)["x"].tolist() == [1.5, 3.25]
+
+
+def test_empty_datetimes_large_numbers_and_binary_data(tmp_path):
+    d = str(tmp_path / "dt")
+    df = pd.DataFrame({"t": pd.to_datetime([None, None]), "x": [1e200, 3e200]})
+    assert datadeposit(df, to=d, name="x", rscript="none", quiet=True)["verified"] == "passed"
+    with pytest.raises(DepositError):
+        datadeposit(pd.DataFrame({"b": ["a\0b"]}), to=d, rscript="none", replace=True, quiet=True)
+    assert deposit_verify(d, quiet=True)["ok"]

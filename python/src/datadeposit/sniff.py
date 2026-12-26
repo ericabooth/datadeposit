@@ -16,6 +16,13 @@ CODE_EXT = {".do", ".ado", ".r", ".rmd", ".qmd", ".py", ".ipynb", ".sas", ".sps"
 DELIMS = [",", "\t", "|", ";"]
 
 
+# a number that can only have a decimal comma: 1,234 is left out, because the
+# comma may separate thousands
+DECIMAL_COMMA = re.compile(
+    r"^[+-]?([0-9]+,([0-9][0-9]?|[0-9][0-9][0-9][0-9]+)|0,[0-9]+|[0-9][0-9][0-9][0-9]+,[0-9]+"
+    r"|[0-9][0-9]?[0-9]?([.][0-9][0-9][0-9])+,[0-9]+)([eE][+-]?[0-9]+)?$")
+
+
 class Sniff:
     def __init__(self, kind, why="", delim=None, encoding=None, decimal="."):
         self.kind = kind          # dta, dta_old, delimited, xlsx, xls, sav, parquet, rds, gzip, ...
@@ -134,6 +141,6 @@ def sniff(path):
                              "so it does not look like a table")
     d, rows = best[0], best[2]
     dec = "."
-    if d == ";" and any(re.fullmatch(r"-?\d+,\d+", x.strip()) for r in rows[1:] for x in r):
+    if d == ";" and any(DECIMAL_COMMA.match(x.strip()) for r in rows[1:] for x in r):
         dec = ","
     return Sniff("delimited", delim=d, encoding=enc, decimal=dec)

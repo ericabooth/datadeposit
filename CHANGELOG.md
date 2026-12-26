@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.8 (2026-12-27)
+
+- In a semicolon file with decimal commas, a column with a period, as in `1.234`, stays text,
+  and so does `1,234` when nothing else in the file shows a decimal comma.
+- Codes such as `1D5` and `0x1A` stay text.
+- `apply` with `types` keeps the storage type of a variable whose values would change, and names the variable.
+- Labels and characteristics keep Windows line breaks.
+- `replace` finds `files()` and `include()` inside the deposit through links and in other letter
+  case, and binary data stops the command before the earlier deposit is cleared.
+- In Stata, `to()`, `files()`, `folder()`, and `include()` accept a path that begins with `~`, and
+  a path with a dollar sign followed by a letter is rejected.
+- Standard deviations of very large and very small numbers are written.
+
 ## 0.1.7 (2026-12-27)
 
 - `replace` leaves in place the files that you added to a deposit folder, and stops

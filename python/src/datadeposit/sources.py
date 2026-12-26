@@ -15,6 +15,7 @@ import pandas as pd
 
 from . import dta
 from .core import Column, Table, EPOCH_D, EPOCH_MS
+from .sniff import DECIMAL_COMMA
 
 RESERVED = {"_dta", "_all", "_b", "byte", "_coef", "_cons", "double", "float", "if", "in", "int", "long", "_n",
             "_N", "_pi", "_pred", "_rc", "_skip", "strL", "using", "with"}
@@ -150,7 +151,7 @@ def missing_codes(series):
 
 
 WHOLE = re.compile(r"^[+-]?[0-9]+$")
-NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
+NUMBER = re.compile(r"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$")
 STATA_MAX = 8.988465674311579e307
 MISSING_TOKENS = {"", "NA", "N/A", "NaN", "nan", "null", "NULL", "."}
 
@@ -490,14 +491,17 @@ def _read_delimited(path, stem, sn, notes):
         notes.append("%s is not UTF-8; it was read as Latin-1 (Windows-1252) and the deposit is UTF-8" % base)
     if sn.delim != ",":
         notes.append("%s is delimited by %r; the deposit's csv uses commas" % (base, sn.delim))
-    if sn.decimal == ",":
-        notes.append("%s writes decimals with a comma; numbers were read that way" % base)
     try:
         df = pd.read_csv(path, sep=sn.delim, encoding=sn.encoding, header=0, names=names, dtype=str,
                          index_col=False, keep_default_na=False, quotechar='"',
                          compression="gzip" if path.lower().endswith(".gz") or sn.kind == "gzip" else None)
     except (pd.errors.ParserError, ValueError) as e:
         raise ValueError("%s could not be read as a %r-delimited table: %s" % (base, sn.delim, str(e).strip()))
+    # the whole file decides whether numbers have a decimal comma, not only its first rows
+    if sn.delim == ";":
+        sn.decimal = "," if any(DECIMAL_COMMA.match(x.strip()) for c in df.columns for x in df[c]) else "."
+    if sn.decimal == ",":
+        notes.append("%s writes decimals with a comma; numbers were read that way" % base)
     df = typed_columns(df, sn.decimal, base, notes)
     return from_dataframe(df, stem, source_file=base)
 
@@ -525,7 +529,8 @@ def typed_columns(df, decimal=".", base="", notes=None):
         if not nonempty.any():
             out[c] = s
             continue
-        u = t.str.replace(",", ".", regex=False) if decimal == "," else t
+        # with a decimal comma, a period may separate thousands, so such a column stays text
+        u = t.str.replace(".", "_", regex=False).str.replace(",", ".", regex=False) if decimal == "," else t
         # Python's float() is exact; pandas before version 3 is not when it converts text
         num = pd.Series([float(x) if (ok and NUMBER.match(x)) else np.nan
                          for x, ok in zip(u.tolist(), nonempty.tolist())], index=u.index, dtype="float64")

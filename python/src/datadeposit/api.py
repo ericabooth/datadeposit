@@ -20,7 +20,7 @@ import numpy as np
 from . import core, dta, sources
 from .core import meta_path
 
-PACKAGE_VERSION = "0.1.7"
+PACKAGE_VERSION = "0.1.8"
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 FORMATS = ("csv", "dta", "rds", "xlsx", "sav")
 
@@ -120,7 +120,15 @@ def _check_sources(to, replace, include, files):
     if replace and os.path.isdir(to):
         root = os.path.realpath(to) + os.sep
         for f in list(include) + list(files):
-            if os.path.realpath(f).startswith(root):
+            # samefile also finds a folder whose name is typed in other letter case
+            up = os.path.dirname(os.path.realpath(f))
+            inside = os.path.realpath(f).startswith(root)
+            while not inside and os.path.isdir(up):
+                inside = os.path.samefile(up, to)
+                if up == os.path.dirname(up):
+                    break
+                up = os.path.dirname(up)
+            if inside:
                 raise DepositError("%s is inside %s, and replace=True would delete it; copy it somewhere else first" % (f, to))
 
 
@@ -432,6 +440,10 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
             _say(quiet, "datadeposit: note: " + n)
         if question is not None:
             t.question_char = question
+        binary = [c.name for c in t.columns if c.kind == "string" and any("\0" in str(v) for v in c.values)]
+        if binary:
+            raise DepositError("%s: binary data, which a csv cannot store; drop the column, or save the files it "
+                               "contains and pass them with include=" % ", ".join(binary))
         tables.append(t)
     largest, largest_file, total_full, total_lean = 0.0, "", 0.0, 0.0
     for t in tables:
@@ -638,6 +650,24 @@ def deposit_verify(path, hash=True, quiet=False):
     return {"ok": ok, "files_bad": bad, "roundtrip_ok": rt}
 
 
+def _fits(c, stata_type):
+    """True when every value of the column can be stored in this Stata type without a change."""
+    if c.kind == "string" or stata_type.startswith("str"):
+        if c.kind != "string" or not stata_type.startswith("str"):
+            return False
+        return stata_type == "strL" or max((len(str(v).encode("utf-8")) for v in c.values), default=0) <= int(stata_type[3:])
+    x = np.asarray(c.values, dtype=np.float64)
+    x = x[~np.isnan(x)]
+    limits = {"byte": (-127, 100), "int": (-32767, 32740), "long": (-2147483647, 2147483620)}
+    if stata_type in limits:
+        lo, hi = limits[stata_type]
+        return bool(((x == np.floor(x)) & (x >= lo) & (x <= hi)).all())
+    if stata_type == "float":
+        with np.errstate(over="ignore"):
+            return bool((x.astype(np.float32).astype(np.float64) == x).all())
+    return stata_type == "double"
+
+
 def deposit_apply(df, source, name=None, types=False, chars=True):
     """Apply edited metadata tables (a deposit, its metadata folder, or a codebook .xlsx) to a DataFrame.
 
@@ -658,6 +688,8 @@ def deposit_apply(df, source, name=None, types=False, chars=True):
             if len(st) != 1:
                 raise DepositError("pick a dataset with name= (found: %s)" % " ".join(st))
             name = st[0]
+        if not os.path.exists(os.path.join(mdir, name + "_variables.csv")):
+            raise DepositError("no %s_variables.csv in %s" % (name, mdir))
         V = core.table_dicts(os.path.join(mdir, name + "_variables.csv"))
         L = core.table_dicts(os.path.join(mdir, name + "_valuelabels.csv"))
         C = core.table_dicts(os.path.join(mdir, name + "_chars.csv"))
@@ -669,7 +701,7 @@ def deposit_apply(df, source, name=None, types=False, chars=True):
         v = r["value"]
         sets.setdefault(r["set"], []).append((v if v.startswith(".") else int(float(v)), r["label"]))
     t.value_label_sets.update(sets)
-    missing, drops, renames = [], [], {}
+    missing, drops, renames, notcast = [], [], {}, []
     for r in V:
         key = r.get("stata_name") or r.get("name")
         c = bysn.get(key) or byname.get(r.get("name", ""))
@@ -681,7 +713,10 @@ def deposit_apply(df, source, name=None, types=False, chars=True):
             c.format = r["format"]
         c.value_labels = r.get("value_labels", c.value_labels)
         if types and r.get("stata_type"):
-            c.stata_type = r["stata_type"]
+            if _fits(c, r["stata_type"]):
+                c.stata_type = r["stata_type"]
+            else:
+                notcast.append(c.name)
         if str(r.get("drop", "")).strip().lower() in ("1", "yes", "y", "x", "true"):
             drops.append(c)
         nn = str(r.get("new_name", "") or "").strip()
@@ -711,6 +746,8 @@ def deposit_apply(df, source, name=None, types=False, chars=True):
           % (len(V) - len(missing), len(L), len(C) if chars else 0))
     if missing:
         print("  in the table but not in the data:", " ".join(missing))
+    if notcast:
+        print("  storage type not changed, because values would change:", " ".join(notcast))
     if drops:
         print("  dropped:", " ".join(c.name for c in drops))
     return to_frame(t)

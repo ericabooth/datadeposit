@@ -505,6 +505,20 @@ deposit_verify <- function(path, hash = TRUE, quiet = FALSE) {
   invisible(list(ok = ok, files_bad = bad, roundtrip_ok = rt))
 }
 
+# can every value of the column be stored in this Stata type without a change?
+dd_fits <- function(c, type) {
+  if (is.character(c$values) || startsWith(type, "str")) {
+    if (!is.character(c$values) || !startsWith(type, "str")) return(FALSE)
+    return(type == "strL" || !length(c$values) || max(nchar(c$values, type = "bytes")) <= as.numeric(substring(type, 4)))
+  }
+  x <- as.numeric(c$values)
+  x <- x[!is.na(x)]
+  lim <- list(byte = c(-127, 100), int = c(-32767, 32740), long = c(-2147483647, 2147483620))[[type]]
+  if (!is.null(lim)) return(all(x == floor(x) & x >= lim[1] & x <= lim[2]))
+  if (type == "float") return(all(readBin(writeBin(x, raw(), size = 4), "numeric", length(x), size = 4) == x))
+  type == "double"
+}
+
 #' Apply edited metadata tables to a data frame
 #'
 #' Reads the metadata tables of a deposit (or its codebook .xlsx) after you
@@ -533,6 +547,7 @@ deposit_apply <- function(data, source, name = NULL, types = FALSE, chars = TRUE
       if (length(st) != 1) stop("pick a dataset with name =", call. = FALSE)
       name <- st
     }
+    if (!file.exists(file.path(mdir, paste0(name, "_variables.csv")))) stop("no ", name, "_variables.csv in ", mdir, call. = FALSE)
     V <- dd_read_table(file.path(mdir, paste0(name, "_variables.csv")))
     L <- dd_read_table(file.path(mdir, paste0(name, "_valuelabels.csv")))
     C <- dd_read_table(file.path(mdir, paste0(name, "_chars.csv")))
@@ -541,7 +556,7 @@ deposit_apply <- function(data, source, name = NULL, types = FALSE, chars = TRUE
   t <- dd_from_frame(data, if (is.null(name)) "data" else name)
   sn <- vapply(t$columns, `[[`, "", "stata_name")
   if (!is.null(L)) for (s in unique(L$set)) t$value_label_sets[[s]] <- data.frame(value = L$value[L$set == s], label = L$label[L$set == s], stringsAsFactors = FALSE)
-  missing <- character(0); drops <- integer(0)
+  missing <- character(0); drops <- integer(0); notcast <- character(0)
   for (i in seq_len(nrow(V))) {
     key <- if (!is.null(V$stata_name) && nzchar(V$stata_name[i])) V$stata_name[i] else V$name[i]
     k <- match(key, sn)
@@ -550,7 +565,9 @@ deposit_apply <- function(data, source, name = NULL, types = FALSE, chars = TRUE
     c$label <- V$label[i]
     if (!is.null(V$format) && nzchar(V$format[i])) c$format <- V$format[i]
     if (!is.null(V$value_labels)) c$value_labels <- V$value_labels[i]
-    if (types && !is.null(V$stata_type) && nzchar(V$stata_type[i])) c$stata_type <- V$stata_type[i]
+    if (types && !is.null(V$stata_type) && nzchar(V$stata_type[i])) {
+      if (dd_fits(c, V$stata_type[i])) c$stata_type <- V$stata_type[i] else notcast <- c(notcast, c$name)
+    }
     if (!is.null(V$drop) && tolower(trimws(V$drop[i])) %in% c("1", "yes", "y", "x", "true")) drops <- c(drops, k)
     if (!is.null(V$new_name) && nzchar(trimws(V$new_name[i]))) { c$name <- trimws(V$new_name[i]); c$stata_name <- c$name }
     t$columns[[k]] <- c
@@ -581,6 +598,7 @@ deposit_apply <- function(data, source, name = NULL, types = FALSE, chars = TRUE
   message("deposit_apply: ", nrow(V) - length(missing), " variables updated, ", if (is.null(L)) 0 else nrow(L),
           " value labels, ", if (chars && !is.null(C)) nrow(C) else 0, " characteristics")
   if (length(missing)) message("  in the table but not in the data: ", paste(missing, collapse = " "))
+  if (length(notcast)) message("  storage type not changed, because values would change: ", paste(notcast, collapse = " "))
   dd_to_frame(t)
 }
 
