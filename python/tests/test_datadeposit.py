@@ -305,3 +305,19 @@ def test_formats_list_only_what_was_written(tmp_path, capsys):
     assert r["formats"] == ["csv", "dta"]
     out = capsys.readouterr().out
     assert "data formats: csv dta\n" in out and "no .rds was written" in out
+
+
+def test_replace_never_deletes_a_source_file(tmp_path):
+    d, q = tmp_path / "d", tmp_path / "q.txt"
+    q.write_text("questions")
+    datadeposit(SURVEY, to=str(d), rscript="none", include=str(q))
+    manifest = (d / "MANIFEST.json").read_bytes()
+    for bad, msg in ((str(tmp_path / "none.txt"), "not found"), (str(d / "docs" / "q.txt"), "would delete it"),
+                     ([str(q), str(q)], "two include files")):
+        with pytest.raises(DepositError, match=msg):
+            datadeposit(SURVEY, to=str(d), rscript="none", include=bad, replace=True)
+    inside = next((d / "data").glob("*.dta"))
+    with pytest.raises(DepositError, match="would delete it"):
+        datadeposit(str(inside), to=str(d), rscript="none", replace=True)
+    assert (d / "MANIFEST.json").read_bytes() == manifest and (d / "docs" / "q.txt").exists() and inside.exists()
+    datadeposit(SURVEY, to=str(d), rscript="none", include=str(q), replace=True)

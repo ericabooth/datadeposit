@@ -106,6 +106,23 @@ def _check_finished(path):
         raise DepositError("the deposit in %s did not finish; run datadeposit again with replace=True" % path)
 
 
+def _check_sources(to, replace, include, files):
+    """Check the files that the deposit needs before anything in `to` is changed."""
+    seen = set()
+    for f in include:
+        if not os.path.isfile(f):
+            raise DepositError("include file %s not found" % f)
+        b = os.path.basename(f).lower()
+        if b in seen:
+            raise DepositError("two include files are named %s; rename one of them" % os.path.basename(f))
+        seen.add(b)
+    if replace and os.path.isdir(to):
+        root = os.path.realpath(to) + os.sep
+        for f in list(include) + list(files):
+            if os.path.realpath(f).startswith(root):
+                raise DepositError("%s is inside %s, and replace=True would delete it; copy it somewhere else first" % (f, to))
+
+
 def _prepare(to, replace, include):
     if os.path.isdir(to) and os.listdir(to):
         if not replace:
@@ -439,6 +456,7 @@ def datadeposit(data=None, to=None, *, name=None, files=None, folder=None, patte
     # ---- write
     if os.path.exists(to) and not os.path.isdir(to):
         raise DepositError("%s is a file, not a folder; choose another place for the deposit" % to)
+    _check_sources(to, replace, include, [p for _, p in items] if from_files else [])
     try:
         _prepare(to, replace, include)
     except OSError as e:

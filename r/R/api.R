@@ -178,10 +178,13 @@ datadeposit <- function(data = NULL, to = NULL, name = NULL, files = NULL, folde
   } else if (profile == "lean" && largest > max_size_gb * 1e9) size_override <- "lean"
 
   # ---- write
+  dd_check_sources(to, replace, include, if (from_files) vapply(items, function(it) it$src, "") else character(0))
   dd_prepare(to, replace, length(include) > 0)
   engines <- list()
   for (t in tabs) engines <- dd_one(to, t, fmts, stats, engines, say)
-  for (f in include) file.copy(f, file.path(to, "docs", basename(f)), overwrite = TRUE)
+  for (f in include) {
+    if (!file.copy(f, file.path(to, "docs", basename(f)), overwrite = TRUE)) stop("could not copy ", f, " into docs/", call. = FALSE)
+  }
   info <- list(title = title, description = description, authors = authors, license = license, version = version,
                changes = changes, derived = tabs[[1]]$provenance, profile = profile, formats = fmts,
                package_version = PACKAGE_VERSION, software = paste("R", getRversion()), engine = "R",
@@ -259,6 +262,21 @@ dd_check_finished <- function(path) {
 dd_is_deposit <- function(folder) {
   m <- file.path(folder, "MANIFEST.json")
   file.exists(m) && !is.null(tryCatch(jsonlite::fromJSON(m)$datadeposit, error = function(e) NULL))
+}
+
+# check the files that the deposit needs before anything in `to` is changed
+dd_check_sources <- function(to, replace, include, files) {
+  for (f in include) if (!file.exists(f) || dir.exists(f)) stop("include file ", f, " not found", call. = FALSE)
+  b <- tolower(basename(include))
+  if (anyDuplicated(b)) stop("two include files are named ", basename(include)[duplicated(b)][1], "; rename one of them", call. = FALSE)
+  if (replace && dir.exists(to)) {
+    root <- paste0(normalizePath(to, winslash = "/"), "/")
+    for (f in c(include, files)) {
+      if (startsWith(normalizePath(f, winslash = "/"), root)) {
+        stop(f, " is inside ", to, ", and replace = TRUE would delete it; copy it somewhere else first", call. = FALSE)
+      }
+    }
+  }
 }
 
 dd_prepare <- function(to, replace, docs) {
