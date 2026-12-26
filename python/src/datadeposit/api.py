@@ -19,7 +19,7 @@ import numpy as np
 from . import core, dta, sources
 from .core import meta_path
 
-PACKAGE_VERSION = "0.1.4"
+PACKAGE_VERSION = "0.1.5"
 TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 FORMATS = ("csv", "dta", "rds", "xlsx", "sav")
 

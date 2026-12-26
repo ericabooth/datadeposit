@@ -1,4 +1,4 @@
-*! version 0.1.4  25dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 0.1.5  26dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *! datadeposit: archive-ready data deposits that open the same way in Stata, R, Python, and Excel
 *
 *  One command, the same in all three languages. It writes a folder with the
@@ -36,7 +36,11 @@ program define datadeposit, rclass
         _ddp_use `rest'
     }
     else if `"`sub'"' == "verify" {
-        _ddp_verify `rest'
+        * the results stay available when verify finds a problem and stops
+        capture noisily _ddp_verify `rest'
+        local vrc = _rc
+        return add
+        exit `vrc'
     }
     else if `"`sub'"' == "codebook" {
         _ddp_create `rest' nodata_alias
@@ -778,7 +782,9 @@ program define _ddp_find_rscript, rclass
     foreach c of local cands {
         if `"`c'"' == "" continue
         capture erase `"`probe'"'
-        quietly shell "`c'" -e "cat('datadeposit-ok')" > "`probe'" 2>/dev/null
+        local cmd `""`c'" -e "cat('datadeposit-ok')" > "`probe'" 2>&1"'
+        if c(os) == "Windows" local cmd `"cmd /c "`cmd'""'
+        quietly shell `cmd'
         capture confirm file `"`probe'"'
         if _rc continue
         mata: st_local("pok", strofreal(strpos(_ddp_slurp(st_local("probe")), "datadeposit-ok") > 0))
@@ -975,7 +981,8 @@ program define _ddp_load_file, rclass
         quietly use `"`file'"', clear
     }
     else if "`sn_kind'" == "sav" {
-        quietly import spss using `"`file'"', clear
+        * import spss does not accept compound double quotes
+        quietly import spss using "`file'", clear
     }
     else if inlist("`sn_kind'", "xlsx", "xls") {
         quietly import excel using `"`file'"', describe
@@ -2440,7 +2447,7 @@ void _ddp_readme()
     stems = tokens(st_local("stems"))
     fmts = st_local("fmts")
     prof = st_local("profile")
-    pkg = "datadeposit 0.1.4"
+    pkg = "datadeposit 0.1.5"
     tit = st_local("title")
     if (tit == "") tit = "Data deposit: " + invtokens(stems, ", ")
     out = "# " + tit + nl + nl
@@ -2557,7 +2564,7 @@ void _ddp_write_manifest()
     files = tokens(st_local("flist"))
     out = "{" + nl
     out = out + "  " + _ddp_js("datadeposit") + ": " + _ddp_js("1.0") + "," + nl
-    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.4") + "," + nl
+    out = out + "  " + _ddp_js("package") + ": " + _ddp_js("datadeposit 0.1.5") + "," + nl
     out = out + "  " + _ddp_js("software") + ": " + _ddp_js("Stata " + st_local("dversion")) + "," + nl
     out = out + "  " + _ddp_js("created") + ": " + _ddp_js(_ddp_now()) + "," + nl
     out = out + "  " + _ddp_js("title") + ": " + _ddp_js(st_local("title")) + "," + nl

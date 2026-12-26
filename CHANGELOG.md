@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 (2026-12-26)
+
+- SPSS `.sav` files can be deposited from Stata, by name or in folder mode.
+- `datadeposit verify` in Stata returns `r(ok)`, `r(files_bad)`, and `r(roundtrip_ok)` when it
+  finds a problem as well as when every check passes.
+- On Windows, the Stata command runs its check for R through `cmd`.
+
 ## 0.1.4 (2026-12-25)
 
 - In text files, a column of whole numbers beyond 2^53, such as 19-digit IDs, stays text

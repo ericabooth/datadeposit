@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.1.4  25dec2026}{...}
+{* *! version 0.1.5  26dec2026}{...}
 {vieweralsosee "datadictionary (if installed)" "help datadictionary"}{...}
 {vieweralsosee "[D] notes" "help notes"}{...}
 {vieweralsosee "[D] label language" "help label_language"}{...}
@@ -420,7 +420,8 @@ again with {cmd:replace}.{p_end}
 {synopt:{cmd:r(manifest_sha256)}}sha256 of {cmd:MANIFEST.json}{p_end}
 
 {pstd}{cmd:datadeposit verify} stores {cmd:r(ok)}, {cmd:r(files_bad)}, and
-{cmd:r(roundtrip_ok)}. {cmd:datadeposit use} stores {cmd:r(dataset)},
+{cmd:r(roundtrip_ok)}, also when it finds a problem and stops with error 9.
+{cmd:datadeposit use} stores {cmd:r(dataset)},
 {cmd:r(source)}, {cmd:r(deposit)}, and {cmd:r(version)}. {cmd:datadeposit apply}
 stores {cmd:r(n_applied)}, {cmd:r(not_found)}, and {cmd:r(dropped)}.{p_end}
 

@@ -87,6 +87,7 @@ file write fh `""extra","row""' _n
 file close fh
 capture datadeposit verify sv
 check "_rc == 9" "verify fails after a file is edited"
+check "r(ok) == 0 & r(files_bad) == 1" "verify returns its results when it finds a problem"
 
 * --- 4. replace rules -----------------------------------------------------------
 use "`fx'/survey_edge.dta", clear
@@ -341,6 +342,11 @@ if c(os) != "Windows" {
 }
 datadeposit, folder("mixed") pattern("*") to(mixed_deposit) replace
 check `"r(datasets) == "good" & r(verified) == "passed""' "folder mode deposits the table and skips the files it cannot read"
+
+sysuse auto, clear
+export spss using "mixed/sp auto.sav", replace
+datadeposit, files("mixed/sp auto.sav") to(sav_deposit) replace
+check `"r(verified) == "passed""' "an SPSS file can be deposited"
 
 cd "`here'"
 di as txt "{hline}"
