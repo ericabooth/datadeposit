@@ -1,8 +1,8 @@
 # datadeposit
 
-**Prepare data, documentation, and code for your colleagues the way you would prepare them for a data archive. The same command works in Stata, R, and Python.**
+`datadeposit` prepares data, documentation, and code for your colleagues the way you would prepare them for a data archive. The same command works in Stata, R, and Python.
 
-`datadeposit` is for teams that work in more than one statistical language. One analyst
+It is for teams that work in more than one statistical language. One analyst
 cleans a survey in Stata, a colleague models it in R, a partner organization reads it in
 Python, and a program officer opens it in Excel. Something is usually lost at each
 handoff: value labels, notes, the wording of the survey questions, or the precision of a number.
@@ -11,8 +11,7 @@ Data archives such as ICPSR and Harvard Dataverse
 distribute each study as a folder with the data in plain text, a codebook, and setup
 files that rebuild the labelled data in each statistical package. `datadeposit` writes
 that kind of folder for you, so your colleagues and partners receive your analysis file
-in the form an archive would give them. When the time comes to send the study to an
-archive, the folder is already in the expected shape.
+in the form an archive would give them. You can send the same folder to an archive later.
 
 ```stata
 datadeposit, to(survey_deposit) title("Spring 2026 resident survey") replace
@@ -116,8 +115,8 @@ datadeposit(df, to="scores_deposit", name="scores", title="Test scores")
 scores = deposit_use("scores_deposit")
 ```
 
-The command prints a short receipt: where the folder is, which files it wrote, and
-whether the data rebuilt from the csv matched the original.
+The command prints a short receipt that says where the folder is, which files it wrote,
+and whether the data rebuilt from the csv matched the original.
 
 ## What a deposit contains
 
@@ -172,13 +171,13 @@ flowchart TD
 
 We find these situations come up most often:
 
-- **Handing an analysis file to a colleague who uses another language.** They run one
+- You hand an analysis file to a colleague who uses another language. They run one
   setup script and get your labels, value labels, notes, and question text.
-- **Sending data to a partner or client.** The folder is self-documenting: the README
-  explains how to open the data, and the codebook documents every variable.
-- **Closing out a project.** The deposit is a dated, hashed snapshot of the data and its
+- You send data to a partner or client. The README in the folder explains how to open the
+  data, and the codebook documents every variable.
+- You close out a project. The deposit is a dated, hashed snapshot of the data and its
   documentation that a future team can open without the software you used.
-- **Submitting to ICPSR, Dataverse, or a journal.** The csv, the DDI codebook, and the
+- You submit to ICPSR, Dataverse, or a journal. The csv, the DDI codebook, and the
   README are the materials those archives ask for.
 
 ## A deposit at the end of every script
@@ -262,10 +261,9 @@ exceed 5 GB, the command stops and writes nothing, because a full deposit of a 4
 | `maxsize(#)` | a different limit, in GB |
 | `onlarge(lean)` | switch to `lean` automatically instead of stopping |
 
-`lean` is the middle choice for big files: one native copy, one portable copy, and
-scripts instead of converted files. `MANIFEST.json` records which choice applied.
-`nostats` skips the summary statistics and frequency tables, which saves time on files
-of several gigabytes.
+With `lean`, colleagues get scripts in place of converted files. `MANIFEST.json` records
+which choice applied. `nostats` skips the summary statistics and frequency tables, which
+saves time on files of several gigabytes.
 
 ## Picking up a deposit and publishing changes
 
@@ -300,27 +298,28 @@ datadeposit(df, changes="Ages under 18 set to missing")
 ```
 
 While a deposit is still a draft that nobody else has used, overwriting it with `replace`
-is fine. [docs/workflows.md](docs/workflows.md) walks through each task in each language.
+is fine. [docs/workflows.md](docs/workflows.md) shows how to do each task in each language.
 
 ## What the deposit keeps
 
 Survey files keep much of their documentation outside variable labels. `datadeposit`
 keeps all of it in the R and Python versions:
 
-- **Question text stored in characteristics**, such as `q1[question]`, including quotes,
+- Question text stored in characteristics, such as `q1[question]`, including quotes,
   dollar signs, backticks, line breaks, and accented characters.
-- **Notes** on variables and on the dataset.
-- **Extended missing codes** such as `.d` "Don't know" and `.r` "Refused", with their
+- Notes on variables and on the dataset.
+- Extended missing codes such as `.d` "Don't know" and `.r` "Refused", with their
   labels. In R and Python the code is stored inside the missing value itself, so it stays
   with its row when you filter, sort, or merge. `haven::na_tag()` reads it in R, and
   `datadeposit.missing_codes()` reads it in Python.
-- **Shared value label sets and label languages** (`label language`).
-- **`svyset`, `xtset`, and similar settings**, which are restored when the data are loaded back into Stata.
-- **Exact numbers.** Doubles are written to the csv exactly, to the last binary digit, floats stay
-  floats, and dates and datetimes are written as ISO text. Base R's csv reader is not
-  exact for 17-digit numbers, so the R setup script checks and corrects each one.
+- Shared value label sets and label languages (`label language`).
+- `svyset`, `xtset`, and similar settings, which are restored when the data are loaded back into Stata.
 
-You can confirm all of this for any deposit. `MANIFEST.json` lists a sha256 hash for
+Doubles are written to the csv exactly, to the last binary digit. Floats stay floats, and
+dates and datetimes are written as ISO text. Base R's csv reader is not exact for 17-digit
+numbers, so the R setup script checks and corrects each one.
+
+You can check any deposit. `MANIFEST.json` lists a sha256 hash for
 every file, and `datadeposit verify` rebuilds each dataset from its csv and compares it
 with the deposit.
 
@@ -358,26 +357,30 @@ instructions for adding the rest.
 
 ## How the three versions stay in sync
 
-- **One specification.** [spec/DEPOSIT-SPEC.md](spec/DEPOSIT-SPEC.md) defines every file,
-  column, and formatting rule. If an implementation does not follow it, the implementation
-  has a bug.
-- **One copy of each setup script.** `spec/templates/` contains the three setup scripts.
-  `tools/sync_templates.py` copies them into the R and Python packages and embeds them in
-  the Stata ado-file, and its `--check` mode fails when any copy differs. The same tool
-  writes the version number from `VERSION` into every package.
-- **Reference deposits.** Stata writes deposits of the test files into `tests/golden/`.
-  `tools/run_all_tests.sh` rebuilds them in R and Python and compares them file by file,
-  after running the Stata tests. A GitHub Actions
-  workflow that repeats the R and Python checks on Linux, macOS, and Windows is in
-  `tools/ci/tests.yml`, ready to copy into `.github/workflows/`; it has not been run yet.
-- **A torture suite.** `tests/torture/` runs 30 awkward inputs through all three languages:
-  mislabeled files, odd encodings, ragged rows, binary data named `.txt`, and a folder
-  path with an apostrophe and accents. The three must handle each input the same way and
-  write matching deposits.
-- **A hard survey file.** `tests/fixtures/make_fixtures.do` builds a survey with question
-  text of 63,000 characters; quotes, dollar signs, backticks, and line breaks in labels
-  and data; English and Spanish label languages; labelled extended missing codes; and
-  17-digit doubles.
+[spec/DEPOSIT-SPEC.md](spec/DEPOSIT-SPEC.md) defines every file, column, and formatting
+rule. If an implementation does not follow it, the implementation has a bug.
+
+`spec/templates/` contains the three setup scripts. `tools/sync_templates.py` copies them
+into the R and Python packages and embeds them in the Stata ado-file, and its `--check`
+mode fails when any copy differs. The same tool writes the version number from `VERSION`
+into every package.
+
+`tools/run_all_tests.sh` runs the Stata tests and has Stata write reference deposits of
+the test files into `tests/golden/`. It then rebuilds those deposits in R and Python and
+compares them file by file. A GitHub Actions workflow that repeats the R and Python checks on
+Linux, macOS, and Windows is in `tools/ci/tests.yml`, ready to copy into
+`.github/workflows/`. It has not been run yet.
+
+The test inputs include:
+
+- `tests/torture/`, which runs 30 awkward inputs through all three languages: mislabeled
+  files, odd encodings, ragged rows, binary data named `.txt`, and a folder path with an
+  apostrophe and accents. The three must handle each input the same way and write matching
+  deposits.
+- `tests/fixtures/make_fixtures.do`, which builds a survey with question text of 63,000
+  characters. Its labels and data contain quotes, dollar signs, backticks, and line
+  breaks. It also has English and Spanish label languages, labelled extended missing
+  codes, and 17-digit doubles.
 
 ## Compared with tools you may already use
 
@@ -423,7 +426,7 @@ to shorten it.
 - An R or Python missing string (`NA`, `None`) and an empty string are both written as
   an empty field, so the difference is lost in a deposit.
 - Python cannot store an extended missing code inside a date, so in date columns the code
-  is kept only while the rows stay in their loaded order. A note tells you when it is dropped.
+  is kept only while the rows stay in their loaded order. A note is printed when it is dropped.
 - A Stata `strL` that contains binary data (a stored file) cannot be written to a csv. The
   command stops and names the variable.
 - The Stata version does not read Parquet or `.rds` files, and the Python version does not

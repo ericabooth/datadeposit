@@ -1,9 +1,9 @@
 # datadeposit for Python
 
-The Python package of [datadeposit](https://github.com/ericabooth/datadeposit), which
-prepares data, documentation, and code for colleagues the way a data archive would. The
-repository README explains what a deposit holds and how the Stata, R, and Python
-versions fit together.
+This is the Python package of [datadeposit](https://github.com/ericabooth/datadeposit),
+which prepares data, documentation, and code for colleagues the way a data archive would.
+The repository README describes what a deposit contains and how the Stata, R, and Python
+versions work together.
 
 Install it from a terminal:
 
