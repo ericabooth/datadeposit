@@ -17,6 +17,6 @@ d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: email eric.a.booth@gmail.com
 d
 d Version: 0.1.8
-d Distribution-Date: 20261227
+d Distribution-Date: 20261228
 f stata/src/datadeposit.ado
 f stata/src/datadeposit.sthlp

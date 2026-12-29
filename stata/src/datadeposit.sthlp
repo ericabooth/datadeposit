@@ -93,37 +93,38 @@
 {title:Description}
 
 {pstd}
-{cmd:datadeposit} is for teams that work in more than one statistical language.
-One analyst cleans a survey in Stata, a colleague models it in R, a partner reads
-it in Python, and a program officer opens it in Excel. Something is usually lost
-at each handoff: value labels, notes, the wording of the survey questions, or the
-precision of a number.
+{cmd:datadeposit} prepares data, documentation, and code for your colleagues the
+way you would prepare them for a data archive. It is for teams that work in more
+than one statistical language. One analyst cleans a survey in Stata, a colleague
+models it in R, a partner reads it in Python, and a program officer opens it in
+Excel. Something is usually lost at each handoff: value labels, notes, the wording
+of the survey questions, or the precision of a number.
 {p_end}
 
 {pstd}
 Data archives such as ICPSR and Harvard Dataverse distribute each study as a
 folder with the data in plain text, a codebook, and setup files that rebuild the
 labelled data in each statistical package. {cmd:datadeposit} writes that kind of
-folder, which we call a deposit, so that your colleagues and partners receive
+folder, which we call a deposit, so your colleagues and partners receive
 your analysis file in the form an archive would give them. A colleague who works
-in R or Python gets the same variable labels, value labels, notes, and survey
-question text that you see in Stata, and the folder is already in the shape an
-archive expects.
+in R or Python gets the variable labels, value labels, notes, and survey
+question text that you see in Stata. You can send the same folder to an archive
+later.
 {p_end}
 
 {pstd}
 The same command exists in R ({cmd:datadeposit()}) and Python
-({cmd:datadeposit.datadeposit()}). All three write the same folder: the setup
-scripts and the metadata tables are identical byte for byte, apart from the summary
+({cmd:datadeposit.datadeposit()}). The three versions write the same folder. The
+setup scripts and the metadata tables match byte for byte, apart from the summary
 statistics, which agree to about six digits. The Markdown codebook and the DDI file
 differ only in those statistics and in the lines that name the writer and the time,
 and the data files agree value for value. The repository's tests compare the three.
 {p_end}
 
 {pstd}
-We suggest you make {cmd:datadeposit} the last line of an analysis do-file. Once
-the cleaned file is saved, the command writes a portable copy that anyone on the
-team can open, and each rerun of the do-file refreshes it.
+We suggest you add a {cmd:datadeposit} line at the end of an analysis do-file,
+after the line that saves the cleaned file. The command then writes a portable copy
+that anyone on the team can open, and each rerun of the do-file refreshes it.
 {p_end}
 
 
@@ -136,15 +137,16 @@ team can open, and each rerun of the do-file refreshes it.
 receipt prints its full path. The deposit is not written beside the source file,
 because that folder is often a raw or cleaned data folder that other do-files
 read. The one exception is a new version of a deposit you loaded with
-{cmd:datadeposit use}: it goes beside its parent as {it:name}{cmd:_deposit_v}{it:#}.
+{cmd:datadeposit use}, which goes beside its parent as
+{it:name}{cmd:_deposit_v}{it:#}.
 We suggest you give {cmd:to()} in a project do-file, so the location does not
-depend on the working directory. A folder or file name with a dollar sign followed by
-a letter is rejected.
+depend on the working directory. {cmd:datadeposit} rejects a folder or file name
+that has a dollar sign followed by a letter.
 {p_end}
 
 {phang}
 {opt files(filelist)} and {opt folder(path)} deposit files from disk and leave the
-data in memory untouched. The files can be Stata, delimited text, Excel, or SPSS
+data in memory unchanged. The files can be Stata, delimited text, Excel, or SPSS
 files; see {help datadeposit##files:Files it can read}. With {cmd:folder()},
 {cmd:pattern("*")} considers every file: {cmd:datadeposit} deposits each data file
 it finds and lists each file it skipped with the reason.
@@ -152,10 +154,11 @@ it finds and lists each file it skipped with the reason.
 
 {phang}
 {opt formats(list)} lists the data files to write. {cmd:csv} is required because
-every setup script reads it. {cmd:dta} is written by Stata itself. {cmd:rds} and
-{cmd:sav} are written by running the deposit's own {cmd:setup.R} with Rscript, so
-they need R (and haven for {cmd:sav}); without R, {cmd:datadeposit} skips them and
-prints a note saying so. {cmd:xlsx} writes a sheet of codes and a sheet of value labels.
+every setup script reads it. Stata writes the {cmd:dta} file. {cmd:datadeposit}
+writes {cmd:rds} and {cmd:sav} files by running the deposit's {cmd:setup.R} with
+Rscript, so they need R (and haven for {cmd:sav}). Without R, {cmd:datadeposit}
+skips them and prints a note. {cmd:xlsx} writes a sheet of codes and a sheet of
+value labels.
 {p_end}
 
 {phang}
@@ -172,11 +175,11 @@ synonym.
 {phang}
 {opt replace} overwrites an earlier deposit. It refuses a folder that does not
 contain a {cmd:MANIFEST.json} written by {cmd:datadeposit}, and it deletes the
-files that manifest lists. A file that you put in the folder yourself stays there and is
-not listed in the new manifest; if the new deposit would write a file of the same
-name, {cmd:datadeposit} stops before it deletes anything. It also stops, before it deletes anything, when a file in
-{cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would replace,
-or when the data contain binary data.
+files that manifest lists. A file that you put in the folder yourself stays there and
+is not listed in the new manifest. {cmd:datadeposit} stops before it deletes anything
+if the new deposit would write a file of the same name as one of yours, if a file in
+{cmd:files()}, {cmd:folder()}, or {cmd:include()} is inside the deposit it would
+replace, or if the data contain binary data.
 {p_end}
 
 {phang}
@@ -199,13 +202,14 @@ appears in the codebook, in the DDI file as the question wording, and as a
 {opt noverify} skips the round-trip check. By default {cmd:datadeposit} rebuilds
 each dataset from its {cmd:.csv} with the deposit's {cmd:setup.do} and confirms
 that values, types, formats, labels, value labels, notes, and characteristics all
-match. The check is skipped automatically for data over 1 GB; run
-{cmd:datadeposit verify} on those when convenient.
+match. {cmd:datadeposit} skips the check for data over 1 GB. For those, run
+{cmd:datadeposit verify} when convenient.
 {p_end}
 
 {phang}
-{cmd:datadeposit use} loads a deposit: the {cmd:.dta} when there is one, otherwise
-the {cmd:.csv} through {cmd:setup.do} ({opt csv} forces the second route). It
+{cmd:datadeposit use} loads a deposit. It reads the {cmd:.dta} when there is one, and
+otherwise the {cmd:.csv} through {cmd:setup.do}. With {opt csv}, it always reads
+the {cmd:.csv}. The command also
 records the deposit as the parent of any later deposit made from these data.
 {p_end}
 
@@ -220,8 +224,8 @@ anything differs.
 deposit's {cmd:metadata/} folder or in its codebook {cmd:.xlsx}, and applies the
 labels, value labels, formats, and characteristics to the data in memory. Add a
 column {cmd:new_name} to rename variables and a column {cmd:drop} (1 to drop) to
-the variables table, in the manner of {cmd:iecodebook apply}. {opt types} also
-applies storage types, except where a value would change, and names those variables;
+the variables table, much as you would for {cmd:iecodebook apply}. {opt types} also
+applies storage types, except where a value would change, and names those variables.
 {opt nochars} leaves characteristics alone. If a table entry
 cannot be applied, the command stops and the data in memory stay as they were.
 {p_end}
@@ -259,7 +263,7 @@ script. The full rules are in {cmd:spec/DEPOSIT-SPEC.md} in the GitHub repositor
 {pstd}
 With {cmd:files()} or {cmd:folder()}, {cmd:datadeposit} identifies each file's type
 from its first bytes, so the file's extension does not have to be right. It
-prints a note for each thing it changed on the way in.
+prints a note for each change it makes as it reads the file.
 {p_end}
 
 {phang2}o Delimited text with commas, tabs, pipes, or semicolons, whatever the
@@ -293,7 +297,7 @@ contains binary data cannot be written to a csv, so the command stops and names 
 {title:Survey data}
 
 {pstd}
-Survey files keep much of their documentation outside variable labels, and
+Survey files keep much of their documentation outside variable labels.
 {cmd:datadeposit} keeps all of it in the R and Python versions:
 {p_end}
 
@@ -306,14 +310,15 @@ characters as the label and the full text in {cmd:[datadeposit_label]}.{p_end}
 {phang2}o Shared value label sets, labelled extended missing codes such as
 {cmd:.d} "Don't know" and {cmd:.r} "Refused", and label languages
 ({cmd:label language}). In R and Python the missing code is stored inside the
-missing value, so it stays with its row through filters, sorts, and merges.{p_end}
+missing value, so it stays with its row when you filter, sort, or merge.{p_end}
 {phang2}o {cmd:svyset}, {cmd:xtset}, and other settings that Stata stores as
 characteristics.{p_end}
 
 {pstd}
-Doubles round-trip exactly through the {cmd:.csv} (17 significant digits), floats
-round-trip to the same float, dates and datetimes are written as ISO text, and ZIP
-codes and other numeric-looking text stay text. A date with a fraction of a day, or
+Doubles are written to the {cmd:.csv} with 17 significant digits, so they are read
+back exactly, and floats are read back as the same float. Dates and datetimes are
+written as ISO text. ZIP codes and other text that looks numeric stay text. A date
+with a fraction of a day, or
 a datetime with a fraction of a millisecond, loses the fraction in the {cmd:.csv}, and
 the round-trip check reports it.
 {p_end}
@@ -324,7 +329,7 @@ the round-trip check reports it.
 
 {pstd}
 Before writing anything, {cmd:datadeposit} estimates the size of every data file.
-When one would exceed {cmd:maxsize()} (5 GB unless you say otherwise), it stops,
+When one would exceed {cmd:maxsize()} (5 GB by default), it stops,
 writes nothing, and lists the alternatives:
 {p_end}
 
@@ -335,8 +340,8 @@ writes nothing, and lists the alternatives:
 
 {pstd}
 For a deposit at the end of a do-file whose data grow over time, add
-{cmd:onlarge(lean)}: the command then switches to {cmd:lean} on its own when the
-data exceed the limit, and records that in {cmd:MANIFEST.json}. {cmd:replace}
+{cmd:onlarge(lean)}. The command then switches to {cmd:lean} when a data file
+would exceed the limit, and records that in {cmd:MANIFEST.json}. {cmd:replace}
 removes the earlier deposit's files first, so a rerun does not leave stale copies
 beside new ones.
 {p_end}
@@ -346,15 +351,15 @@ beside new ones.
 {title:New versions}
 
 {pstd}
-Treat a deposit as a snapshot and do not edit its files: an edit breaks the hashes
+A deposit is a snapshot, so do not edit its files. An edit breaks the hashes
 in {cmd:MANIFEST.json}, and anyone who already used the deposit could no longer
 reproduce their results. To publish changed data, write a new deposit beside the
-old one. {cmd:datadeposit use} loads the old deposit and records its path; after your
+old one. {cmd:datadeposit use} loads the old deposit and records its path. After your
 edits, {cmd:datadeposit} with no {cmd:to()} writes {it:name}{cmd:_deposit_v2} next
 to it, sets {cmd:version(2)}, and records the parent's path, version, and manifest
-hash under {cmd:derived_from}. This follows the way ICPSR and Dataverse version
-datasets: every version is complete on its own. While a deposit is still a draft
-that nobody has used, {cmd:replace} is fine.
+hash under {cmd:derived_from}. ICPSR and Dataverse handle new versions of a dataset
+in the same way: each version is complete on its own. While a deposit is still a draft
+that nobody has used, you can overwrite it with {cmd:replace}.
 {p_end}
 
 
@@ -366,21 +371,21 @@ that nobody has used, {cmd:replace} is fine.
 and prints instructions for adding the rest.
 {p_end}
 
-{phang2}o {bf:No R on this machine.} The {cmd:.rds} copy is skipped and a note says
-so. R users can still rebuild the data with {cmd:setup/}{it:name}{cmd:_setup.R}. To
+{phang2}o If R is not installed, {cmd:datadeposit} skips the {cmd:.rds} copy and prints
+a note. R users can still rebuild the data with {cmd:setup/}{it:name}{cmd:_setup.R}. To
 write the {cmd:.rds}, install R from {browse "https://cloud.r-project.org"}, or point
 to it with {cmd:rscript()} or the environment variable {cmd:DATADEPOSIT_RSCRIPT}.
 With {cmd:lean}, no {cmd:.rds} is written.{p_end}
-{phang2}o {bf:A colleague has Stata 14 or 15.} {cmd:setup.do} needs Stata 16 and
-prints a message saying so; the colleague opens {cmd:data/}{it:name}{cmd:.dta}
+{phang2}o {cmd:setup.do} needs Stata 16 and prints a message in older versions. A
+colleague with Stata 14 or 15 can open {cmd:data/}{it:name}{cmd:.dta}
 directly, which contains the same data and labels.{p_end}
-{phang2}o {bf:A colleague has Stata 13 or older.} The same message gives the
+{phang2}o For a colleague with Stata 13 or older, the same message gives the
 steps: import {cmd:data/}{it:name}{cmd:.csv} and take labels from the
 {cmd:metadata} tables.{p_end}
-{phang2}o {bf:A colleague has no statistical software.} The csv and
-{cmd:codebook/}{it:name}{cmd:_codebook.xlsx} open in Excel.{p_end}
-{phang2}o {bf:A deposit was interrupted.} {cmd:datadeposit use} and
-{cmd:datadeposit verify} report that it did not finish; run {cmd:datadeposit}
+{phang2}o A colleague without statistical software can open the csv and
+{cmd:codebook/}{it:name}{cmd:_codebook.xlsx} in Excel.{p_end}
+{phang2}o If a deposit was interrupted, {cmd:datadeposit use} and
+{cmd:datadeposit verify} report that it did not finish. Run {cmd:datadeposit}
 again with {cmd:replace}.{p_end}
 
 
